@@ -2155,74 +2155,37 @@
         const cls = getInputClassesForSession().find((c) => c.classKey === state.inpClassKey);
         if (cls && cls.students[0]) {
           state.inpStudentNo = cls.students[0].no;
-          const courses = getStudentCourses(cls.students[0]);
-          if (courses.length > 0) state.inpSubject = courses[0];
         }
+        applyContextBySelection({
+          area: state.inpArea,
+          classKey: state.inpClassKey,
+          studentNo: state.inpStudentNo,
+          forceSubject: true,
+        });
         render();
       });
 
       document.getElementById('inpStudentSelect')?.addEventListener('change', (e) => {
         state.inpStudentNo = e.target.value;
-        const cls = getInputClassesForSession().find((c) => c.classKey === state.inpClassKey);
-        const stu = cls?.students.find((s) => s.no === state.inpStudentNo);
-        const courses = getStudentCourses(stu);
-        if (courses.length > 0 && !courses.includes(state.inpSubject)) {
-          state.inpSubject = courses[0];
-        }
+        applyContextBySelection({
+          area: state.inpArea,
+          classKey: state.inpClassKey,
+          studentNo: state.inpStudentNo,
+          forceSubject: true,
+        });
         render();
       });
 
       document.getElementById('inpAreaSelect')?.addEventListener('change', (e) => {
         state.inpArea = e.target.value;
-        render();
-      });
-
-      document.getElementById('inpSubjectInput')?.addEventListener('input', (e) => {
-        state.inpSubject = e.target.value;
-        const teachers = getTeachersForSubject(state.inpSubject);
-        if (teachers.length > 0) state.inpTargetTeacher = teachers[0];
-      });
-
-      document.getElementById('inpTargetTeacherInput')?.addEventListener('input', (e) => {
-        state.inpTargetTeacher = e.target.value;
-      });
-
-      document.getElementById('inpContentTextarea')?.addEventListener('input', (e) => {
-        state.inpContent = e.target.value;
-      });
-
-      document.getElementById('cleanForbiddenBtn')?.addEventListener('click', () => {
-        state.inpContent = replaceForbidden(state.inpContent);
-        state.inputMessage = '금지어 대체 표현을 적용했습니다.';
-        render();
-      });
-
-      document.getElementById('recordInputForm')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const cls = getInputClassesForSession().find((c) => c.classKey === state.inpClassKey) || getClassList()[0];
-        const stu = cls?.students.find((s) => s.no === state.inpStudentNo) || cls?.students[0];
-        const content = (document.getElementById('inpContentTextarea')?.value || '').trim();
-        if (!content) return;
-
-        const nowStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-        state.records.unshift({
-          id: 'rec-' + Date.now(),
-          classLabel: cls ? cls.classLabel : '1학년 1반',
-          studentNo: stu ? stu.no : state.inpStudentNo,
-          studentName: stu ? stu.name : '',
+        applyContextBySelection({
           area: state.inpArea,
-          subject: state.inpSubject,
-          targetTeacher: state.inpTargetTeacher,
-          content,
-          inspector: state.inspectorName || state.session.name,
-          checkedAt: nowStr,
+          classKey: state.inpClassKey,
+          studentNo: state.inpStudentNo,
+          forceSubject: true,
         });
-        saveJson(STORAGE_KEYS.records, state.records);
-        state.inpContent = '';
-        state.inputMessage = `${stu ? stu.name : ''} 학생의 ${state.inpArea} 점검 기록이 저장되었습니다.`;
         render();
       });
-
       // --- 탭 3: 대조 이벤트 ---
       document.getElementById('reviewSearchInput')?.addEventListener('input', (e) => {
         state.reviewQuery = e.target.value;
