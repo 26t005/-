@@ -1237,7 +1237,63 @@
     // =========================================================================
     // 6. 화면 렌더링
     // =========================================================================
-    function renderLoginScreen() {
+    function getMissingClubStudents() {
+      const list = [];
+      getClassList().forEach((cls) => {
+        (cls.students || []).forEach((st) => {
+          if (!st.club || !String(st.club).trim()) {
+            list.push({
+              classKey: cls.classKey,
+              classLabel: cls.classLabel,
+              no: st.no,
+              name: st.name,
+              club: st.club || '',
+            });
+          }
+        });
+      });
+      return list;
+    }
+
+    function applyMissingClubAssignments() {
+      const lines = (state.missingClubInput || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        state.adminMessage = '학번과 동아리명을 입력해 주세요 (예: 10332\t독서창작부).';
+        render();
+        return;
+      }
+      const updates = new Map();
+      lines.forEach((line) => {
+        const parts = line.includes('|')
+          ? line.split('|')
+          : line.includes('\t')
+          ? line.split('\t')
+          : line.includes(',')
+          ? line.split(',')
+          : line.split(/\s+/);
+        const no = (parts[0] || '').trim();
+        const clubName = parts.slice(1).join(' ').trim();
+        if (no && clubName) {
+          updates.set(no, clubName);
+        }
+      });
+      if (updates.size === 0) {
+        state.adminMessage = '유효한 학번과 동아리명 쌍을 찾지 못했습니다.';
+        render();
+        return;
+      }
+      const nextList = getClassList().map((cls) => ({
+        ...cls,
+        students: (cls.students || []).map((st) =>
+          updates.has(st.no) ? { ...st, club: updates.get(st.no) } : { ...st }
+        ),
+      }));
+      state.customClasses = nextList;
+      saveJson(STORAGE_KEYS.customClasses, state.customClasses);
+      state.missingClubInput = '';
+      state.adminMessage = `${updates.size}명의 동아리 정보가 학급 명단에 반영되었습니다.`;
+      render();
+    }function renderLoginScreen() {
       return `
         <div class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-indigo-50/40 to-slate-100">
           <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-7 space-y-5">
@@ -2543,7 +2599,14 @@
               </div>
             </div>
           `}
-
+<div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2 lg:col-span-2">
+                <div class="text-xs font-extrabold text-amber-950">동아리 미기재 학생 일괄 반영 (학번 + 탭/쉼표/공백 + 동아리명)</div>
+                <div class="text-[11px] text-amber-900">
+                  미기재 대상: ${getMissingClubStudents().length > 0 ? getMissingClubStudents().map((s) => `${s.no} ${s.name}(${s.classLabel})`).join(', ') : '없음'}
+                </div>
+                <textarea id="missing-club-ta" rows="4" placeholder="10332&#9;독서창작부" class="w-full p-2 rounded-lg border border-amber-300 bg-white text-xs">${escapeHtml(state.missingClubInput || '')}</textarea>
+                <button type="button" id="missing-club-btn" class="px-3 py-1.5 rounded-lg bg-amber-700 text-white text-xs font-bold cursor-pointer">미기재 학생 동아리 반영</button>
+              </div>
           ${state.adminMessage ? `<div class="text-xs font-bold text-indigo-700">${escapeHtml(state.adminMessage)}</div>` : ''}
         </section>
       `;
