@@ -1820,4 +1820,681 @@
                           ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-300'
                           : stu.hasUnresolved
                           ? 'border-rose-300 bg-rose-50/70 hover:bg-rose-100/70'
-                          : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100
+                          : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100'
+                      }"
+                    >
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="text-xs font-extrabold text-slate-900">
+                          ${escapeHtml(stu.no)} ${escapeHtml(stu.name)}
+                        </span>
+                      </div>
+                      <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(stu.classLabel)}</div>
+                      <span class="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeStyle}">
+                        ${badgeText}
+                      </span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h3 class="text-sm font-extrabold text-slate-900">
+              수정/점검 상세 내역 (${list.length}건)
+            </h3>
+
+            ${state.reviewMessage ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900">${escapeHtml(state.reviewMessage)}</div>` : ''}
+
+            <div class="space-y-2.5">
+              ${list.length === 0 ? `
+                <p class="text-xs text-slate-400 py-8 text-center border border-dashed border-slate-200 rounded-xl">선택된 조건에 해당하는 점검/수정 내역이 없습니다.</p>
+              ` : list.map((r) => {
+                const checked = state.selectedRecordIds.includes(r.id);
+                return `
+                  <div class="p-4 rounded-xl border ${checked ? 'border-indigo-400 bg-indigo-50/40' : 'border-slate-200 bg-white'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                      <input type="checkbox" data-check-record="${escapeHtml(r.id)}" ${checked ? 'checked' : ''} class="mt-1 w-4 h-4 accent-indigo-600 cursor-pointer" />
+                      <div class="space-y-0.5">
+                        <div class="text-xs font-extrabold text-slate-900">[${escapeHtml(r.area)}] ${escapeHtml(r.classLabel)} · ${escapeHtml(r.studentNo)} ${escapeHtml(r.studentName)} (${escapeHtml(r.subject)} · 담당 ${escapeHtml(r.targetTeacher)} · 점검자 ${escapeHtml(r.inspectorName || '-')})</div>
+                        <p class="text-xs text-slate-700">${escapeHtml(r.content)}</p>
+                      </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold self-end sm:self-center ${r.status === '반영완료' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">${escapeHtml(r.status)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderEventsTab() {
+      if (!isHomeroomSession()) {
+        return `
+          <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm text-center space-y-2">
+            <h2 class="text-base font-extrabold text-slate-900">담임 교사 전용 메뉴입니다</h2>
+            <p class="text-xs text-slate-500">비담임 교사 계정에는 행사 특기사항 메뉴가 제공되지 않습니다.</p>
+          </section>
+        `;
+      }
+
+      const classList = getClassList();
+      const catEvents = state.events.filter((e) => e.category === state.evCategory);
+      const forbiddenHits = detectForbidden(state.evOrganizedText);
+      const curBytes = getBytes(state.evOrganizedText);
+      const allowedClasses = getAllowedClassesForSession();
+      const currentClass = allowedClasses.find((c) => c.classKey === state.evClassKey) || allowedClasses[0] || classList[0];
+      const presetTeacherNames = Object.keys(state.teacherEventPresets);
+
+      return `
+        <section class="space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="ev-preset-teacher" class="text-xs font-extrabold text-indigo-950">교사별 특기사항 세팅 프리셋:</label>
+                <select id="ev-preset-teacher" class="px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50/50 text-xs font-extrabold text-indigo-950">
+                  ${presetTeacherNames.map((tName) => `
+                    <option value="${escapeHtml(tName)}" ${state.evPresetTeacher === tName ? 'selected' : ''}>${escapeHtml(tName)} 교사 세팅</option>
+                  `).join('')}
+                </select>
+                <button type="button" id="ev-apply-preset-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+                  교사 세팅 불러오기
+                </button>
+                <button type="button" id="ev-save-preset-btn" class="px-3 py-1.5 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-50 text-xs font-bold text-indigo-900 cursor-pointer">
+                  현재 세팅 교사별로 저장
+                </button>
+              </div>
+              <span class="text-[11px] text-slate-500">행사별 선택·문구·영역·바이트 기준을 교사별로 저장하고 불러올 수 있습니다.</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">학급 선택</label>
+                <select id="ev-class-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  ${allowedClasses.map((c) => `<option value="${c.classKey}" ${currentClass.classKey === c.classKey ? 'selected' : ''}>${c.classLabel} (${c.homeroom} · ${c.students.length}명)</option>`).join('')}
+                </select>
+              </div>
+              <div class="space-y-1.5">
+                <label for="ev-student-select" class="block text-xs font-bold text-slate-700">
+                  학생 선택 (${escapeHtml(currentClass.classLabel)} 전원 ${currentClass.students.length}명)
+                </label>
+                <input
+                  id="ev-student-name"
+                  type="text"
+                  value="${escapeHtml(state.evStudentName)}"
+                  placeholder="학생 이름 입력 또는 아래 명단에서 선택"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                />
+                <select
+                  id="ev-student-select"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-semibold text-slate-800"
+                >
+                  ${currentClass.students.map((s) => `
+                    <option value="${escapeHtml(s.name)}" ${state.evStudentName.trim() === s.name ? 'selected' : ''}>
+                      ${escapeHtml(s.no)} ${escapeHtml(s.name)}
+                    </option>
+                  `).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">영역 선택</label>
+                <div class="flex gap-1.5">
+                  ${['자율자치', '진로', '봉사'].map((cat) => `
+                    <button type="button" data-ev-cat="${cat}" class="flex-1 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${state.evCategory === cat ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200'}">${cat}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  요약 목표 바이트 (최대 1500byte)
+                </label>
+                <div class="space-y-1.5">
+                  <input
+                    id="ev-byte-limit"
+                    type="number"
+                    min="20"
+                    max="1500"
+                    value="${state.evByteLimit}"
+                    class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-bold"
+                  />
+                  <input
+                    id="ev-byte-range"
+                    type="range"
+                    min="20"
+                    max="1500"
+                    step="10"
+                    value="${state.evByteLimit}"
+                    class="w-full accent-indigo-600 cursor-pointer"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">[${escapeHtml(state.evCategory)}] 행사별 특기사항 세팅 (${catEvents.length}개)</h3>
+                <span class="text-xs text-slate-500">체크 및 행사별 문구 수정</span>
+              </div>
+              <div class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+                ${catEvents.map((evt) => {
+                  const checked = state.evSelectedIds.includes(evt.id);
+                  const draft = state.evDrafts[evt.id] ?? evt.template;
+                  return `
+                    <div class="p-3.5 rounded-xl border ${checked ? 'border-indigo-400 bg-indigo-50/30' : 'border-slate-200 bg-slate-50/50'} space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                          <input type="checkbox" data-toggle-ev="${escapeHtml(evt.id)}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-indigo-600 cursor-pointer" />
+                          <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-xs font-extrabold">${escapeHtml(evt.dept)}</span>
+                          <span class="text-xs font-extrabold text-slate-900">${escapeHtml(evt.title)}</span>
+                        </label>
+                        <span class="text-[11px] font-semibold text-slate-500">${getBytes(draft)} byte</span>
+                      </div>
+                      <textarea rows="2" data-ev-draft="${escapeHtml(evt.id)}" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-800">${escapeHtml(draft)}</textarea>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold text-slate-900">바이트 정리 및 대체어 반영</h3>
+                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${curBytes > state.evByteLimit ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${curBytes} / ${state.evByteLimit} byte</span>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="ev-organize-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+                  선택 항목 ${state.evByteLimit}byte 이하로 정리
+                </button>
+                <button type="button" id="ev-replace-btn" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold cursor-pointer">
+                  기재 금지 용어 → 대체어 변환
+                </button>
+              </div>
+
+              <textarea id="ev-organized-text" rows="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm leading-relaxed">${escapeHtml(state.evOrganizedText)}</textarea>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                ${forbiddenHits.length === 0
+                  ? '<span class="font-bold text-emerald-700">등록된 기재 금지 용어가 감지되지 않았습니다.</span>'
+                  : forbiddenHits.map((h) => `<div class="text-rose-700 font-bold">· "${escapeHtml(h.forbidden)}" → "${escapeHtml(h.replacement)}"</div>`).join('')}
+              </div>
+
+              ${state.evMessage ? `<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-900">${escapeHtml(state.evMessage)}</div>` : ''}
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" id="ev-save-btn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer">
+                  ${escapeHtml(state.evStudentName.trim() || '학생')} 저장 (학급 명렬 기록)
+                </button>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="ev-csv-btn" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold cursor-pointer">한셀 저장</button>
+                  <button type="button" id="ev-xls-btn" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold cursor-pointer">엑셀 저장</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">학급 명렬 기록 (학번 / 이름 / 원본 / 요약) (${state.savedOutputs.length}건)</h3>
+            ${state.savedOutputs.length === 0 ? `
+              <p class="text-xs text-slate-400 py-6 text-center border border-dashed border-slate-200 rounded-xl">저장된 학생 기록이 없습니다.</p>
+            ` : `
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse min-w-[760px]">
+                  <thead>
+                    <tr class="bg-slate-100 border-b border-slate-200 text-xs font-extrabold text-slate-800">
+                      <th class="py-2.5 px-3 w-24">학번</th>
+                      <th class="py-2.5 px-3 w-28">이름</th>
+                      <th class="py-2.5 px-3">원본</th>
+                      <th class="py-2.5 px-3">요약</th>
+                      <th class="py-2.5 px-3 w-28 text-center">수정/삭제</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200 text-xs">
+                    ${state.savedOutputs.map((r) => `
+                      <tr class="align-top hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-extrabold">${escapeHtml(r.studentNo)}<div class="text-[11px] font-normal text-slate-500">${escapeHtml(r.classLabel)}</div></td>
+                        <td class="py-2.5 px-3 font-extrabold">${escapeHtml(r.studentName)}<div class="text-[10px] text-indigo-700">${escapeHtml(r.category)}</div></td>
+                        <td class="py-2.5 px-3 text-slate-700 leading-relaxed">${escapeHtml(r.originalText)}</td>
+                        <td class="py-2.5 px-3 text-slate-900 leading-relaxed">${escapeHtml(r.summaryText)}<div class="text-[11px] font-bold text-emerald-700 mt-1">${r.summaryBytes} byte · ${escapeHtml(r.savedAt)}</div></td>
+                        <td class="py-2.5 px-3 text-center space-y-1">
+                          <button type="button" data-edit-saved="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg border border-indigo-300 bg-white hover:bg-indigo-50 text-[11px] font-bold text-indigo-700 cursor-pointer">특기사항 수정</button>
+                          <button type="button" data-del-saved="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 text-[11px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer">삭제</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderAdminPanel() {
+      const classList = getClassList();
+      return `
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">관리자 모드 · 부서별 행사 / 교차검토 / 교사·학생 명단 일괄 등록</h2>
+            ${state.adminOpen ? `<button type="button" id="admin-lock-btn" class="text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer">잠금</button>` : ''}
+          </div>
+
+          ${!state.adminOpen ? `
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="admin-pin-input" type="password" value="${escapeHtml(state.adminPin)}" placeholder="관리자 암호 (2026)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              <button type="button" id="admin-unlock-btn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">관리자 모드 열기</button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="text-xs font-extrabold text-slate-900">1. 부서별 행사 일괄 등록</div>
+                <p class="text-[11px] text-slate-500">부서명|영역(자율자치/진로/봉사)|행사명|특기사항</p>
+                <textarea id="bulk-event-ta" rows="4" class="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs">${escapeHtml(state.bulkEventInput)}</textarea>
+                <button type="button" id="bulk-event-btn" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">행사 등록</button>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="text-xs font-extrabold text-slate-900">2. 과목별 교차검토 명단 등록</div>
+                <p class="text-[11px] text-slate-500">점검교사|과목|학급|담당교사</p>
+                <textarea id="bulk-cross-ta" rows="4" class="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs">${escapeHtml(state.bulkCrossInput)}</textarea>
+                <button type="button" id="bulk-cross-btn" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer">교차검토 등록</button>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="text-xs font-extrabold text-slate-900">3. 교사 비밀번호·역할 추가/수정</div>
+                <p class="text-[11px] text-slate-500">교사이름|비밀번호|역할(담임/교과/동아리)|과목|학급</p>
+                <textarea id="bulk-teacher-ta" rows="4" class="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs">${escapeHtml(state.bulkTeacherInput)}</textarea>
+                <button type="button" id="bulk-teacher-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">교사 명단 반영</button>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-slate-900">4. 학급별 엑셀 학생 명단 전원 반영 (인원 제한 없음)</span>
+                  <select id="bulk-roster-class" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold">
+                    ${classList.map((c) => `<option value="${c.classKey}" ${state.bulkClassKey === c.classKey ? 'selected' : ''}>${c.classLabel} (현재 ${c.students.length}명)</option>`).join('')}
+                  </select>
+                </div>
+                <p class="text-[11px] text-slate-500">엑셀에서 복사한 학번과 이름을 그대로 붙여넣으세요 (예: 20101	서건우 또는 20101|서건우)</p>
+                <textarea id="bulk-roster-ta" rows="4" placeholder="20101	서건우&#10;20102	오지민" class="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs">${escapeHtml(state.bulkRosterInput)}</textarea>
+                <button type="button" id="bulk-roster-btn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">선택 학급 명단 전원 교체</button>
+              </div>
+            </div>
+          `}
+
+          ${state.adminMessage ? `<div class="text-xs font-bold text-indigo-700">${escapeHtml(state.adminMessage)}</div>` : ''}
+        </section>
+      `;
+    }
+
+    function renderPortal() {
+      const canSeeEvents = isHomeroomSession();
+      const tabs = [
+        { id: 'schedule', label: '1. 점검 일정 조회', show: true },
+        { id: 'input', label: '2. 점검 결과 입력', show: true },
+        { id: 'review', label: '3. 점검 결과 확인', show: true },
+        { id: 'events', label: '4. 행사 특기사항', show: canSeeEvents },
+      ].filter((t) => t.show);
+
+      return `
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+          <div class="max-w-7xl mx-auto px-4 py-3 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">
+                  2026 대지고등학교 학교생활기록부 점검 및 행사 특기사항 포털
+                </h1>
+                <p class="text-xs text-slate-500">
+                  접속자: <strong class="text-slate-900">${escapeHtml(state.session.name)}</strong>
+                  ${state.session.role === 'admin' ? ' · <span class="font-bold text-indigo-700">관리자 모드</span>' : ''}
+                </p>
+              </div>
+              <button type="button" id="logout-btn" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer">
+                로그아웃
+              </button>
+            </div>
+
+            <nav class="grid grid-cols-2 ${tabs.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-2">
+              ${tabs.map((t) => `
+                <button
+                  type="button"
+                  data-tab="${t.id}"
+                  class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer ${
+                    state.activeTab === t.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }"
+                >
+                  ${t.label}
+                </button>
+              `).join('')}
+            </nav>
+          </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 pt-5 pb-14 space-y-6">
+          ${state.activeTab === 'schedule' ? renderScheduleTab() : ''}
+          ${state.activeTab === 'input' ? renderInputTab() : ''}
+          ${state.activeTab === 'review' ? renderReviewTab() : ''}
+          ${state.activeTab === 'events' ? renderEventsTab() : ''}
+          ${renderAdminPanel()}
+        </main>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById('app');
+      if (!root) return;
+      root.innerHTML = state.session ? renderPortal() : renderLoginScreen();
+      bindEvents();
+    }
+
+    function bindEvents() {
+      const loginForm = document.getElementById('login-form');
+      if (loginForm) {
+        loginForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameVal = document.getElementById('login-name')?.value || '';
+          const pwVal = document.getElementById('login-pw')?.value || '';
+          handleLogin(nameVal, pwVal);
+        });
+      }
+
+      const togglePwBtn = document.getElementById('toggle-pw-btn');
+      if (togglePwBtn) {
+        togglePwBtn.addEventListener('click', () => {
+          state.showPassword = !state.showPassword;
+          render();
+        });
+      }
+
+      document.getElementById('logout-btn')?.addEventListener('click', handleLogout);
+      document.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.getAttribute('data-tab');
+          render();
+        });
+      });
+
+      document.getElementById('sched-teacher-input')?.addEventListener('input', (e) => {
+        handleSchedTeacherInput(e.target.value);
+      });
+      document.querySelectorAll('[data-toggle-role]').forEach((btn) => {
+        btn.addEventListener('click', () => toggleSchedRole(btn.getAttribute('data-toggle-role')));
+      });
+      document.querySelectorAll('[data-select-date]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const dStr = el.getAttribute('data-select-date');
+          state.selectedDate = dStr;
+          state.weekAnchor = dStr;
+          render();
+        });
+      });
+      document.getElementById('prev-week-btn')?.addEventListener('click', () => {
+        const d = new Date(`${state.weekAnchor}T00:00:00`);
+        d.setDate(d.getDate() - 7);
+        const next = d.toISOString().slice(0, 10);
+        state.weekAnchor = next;
+        state.selectedDate = next;
+        render();
+      });
+      document.getElementById('next-week-btn')?.addEventListener('click', () => {
+        const d = new Date(`${state.weekAnchor}T00:00:00`);
+        d.setDate(d.getDate() + 7);
+        const next = d.toISOString().slice(0, 10);
+        state.weekAnchor = next;
+        state.selectedDate = next;
+        render();
+      });
+
+      document.getElementById('inspector-name-input')?.addEventListener('input', (e) => {
+        handleInspectorNameChange(e.target.value);
+      });
+      document.querySelectorAll('[data-apply-cross]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-apply-cross');
+          const hit = state.crossReviews.find((c) => c.id === id);
+          if (hit) {
+            state.inpSubject = hit.subject;
+            const cls = getClassList().find((c) => c.classLabel === hit.classLabel);
+            if (cls) {
+              state.inpClassKey = cls.classKey;
+              if (cls.students[0]) state.inpStudentNo = cls.students[0].no;
+              state.inpTargetTeacher = hit.ownerTeacher || cls.homeroom;
+            }
+            render();
+          }
+        });
+      });
+      document.getElementById('inp-area')?.addEventListener('change', (e) => { state.inpArea = e.target.value; });
+      document.getElementById('inp-class')?.addEventListener('change', (e) => {
+        state.inpClassKey = e.target.value;
+        const cls = getInputClassesForSession().find((c) => c.classKey === state.inpClassKey) || getClassList().find((c) => c.classKey === state.inpClassKey);
+        if (cls && cls.students[0]) state.inpStudentNo = cls.students[0].no;
+        if (cls) state.inpTargetTeacher = cls.homeroom;
+        render();
+      });
+      document.getElementById('inp-student')?.addEventListener('change', (e) => { state.inpStudentNo = e.target.value; });
+      document.getElementById('inp-subject')?.addEventListener('input', (e) => { state.inpSubject = e.target.value; });
+      document.getElementById('inp-target')?.addEventListener('input', (e) => { state.inpTargetTeacher = e.target.value; });
+      document.getElementById('inp-content')?.addEventListener('input', (e) => { state.inpContent = e.target.value; });
+      document.getElementById('add-record-btn')?.addEventListener('click', addInspectionRecord);
+
+      document.getElementById('review-query-input')?.addEventListener('input', (e) => {
+        state.reviewQuery = e.target.value;
+        state.reviewSelectedStudentNo = '';
+        render();
+      });
+      document.getElementById('toggle-only-modified-btn')?.addEventListener('click', () => {
+        state.reviewOnlyModified = !state.reviewOnlyModified;
+        render();
+      });
+      document.getElementById('clear-student-filter-btn')?.addEventListener('click', () => {
+        state.reviewSelectedStudentNo = '';
+        render();
+      });
+      document.querySelectorAll('[data-select-review-student]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stuNo = btn.getAttribute('data-select-review-student');
+          state.reviewSelectedStudentNo = state.reviewSelectedStudentNo === stuNo ? '' : stuNo;
+          render();
+        });
+      });
+      document.querySelectorAll('[data-check-record]').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const id = cb.getAttribute('data-check-record');
+          if (e.target.checked) {
+            state.selectedRecordIds = Array.from(new Set([...state.selectedRecordIds, id]));
+          } else {
+            state.selectedRecordIds = state.selectedRecordIds.filter((x) => x !== id);
+          }
+          render();
+        });
+      });
+      document.getElementById('confirm-selected-btn')?.addEventListener('click', () => {
+        markRecordsReviewed(state.selectedRecordIds);
+      });
+      document.querySelectorAll('[data-review-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.getAttribute('data-review-mode');
+          state.reviewActiveMode = state.reviewActiveMode === nextMode ? 'all' : nextMode;
+          state.reviewSelectedStudentNo = '';
+          render();
+        });
+      });
+      document.querySelectorAll('[data-class-area]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.reviewClassAreaFilter = btn.getAttribute('data-class-area') || '전체';
+          render();
+        });
+      });
+      document.querySelectorAll('[data-instant-review]').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const id = cb.getAttribute('data-instant-review');
+          const nextStatus = e.target.checked ? '반영완료' : '미반영';
+          state.records = state.records.map((r) => (r.id === id ? { ...r, status: nextStatus } : r));
+          state.reviewMessage = `항목이 '${nextStatus}'로 업데이트되었습니다.`;
+          saveJson(STORAGE_KEYS.records, state.records);
+          render();
+        });
+      });
+      document.querySelectorAll('[data-student-done]').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const stuNo = cb.getAttribute('data-student-done');
+          const nextStatus = e.target.checked ? '반영완료' : '미반영';
+          state.records = state.records.map((r) => (r.studentNo === stuNo ? { ...r, status: nextStatus } : r));
+          state.reviewMessage = `${stuNo} 학생의 수정사항이 '${nextStatus}'로 처리되었습니다.`;
+          saveJson(STORAGE_KEYS.records, state.records);
+          render();
+        });
+      });
+
+      document.getElementById('ev-preset-teacher')?.addEventListener('change', (e) => {
+        state.evPresetTeacher = e.target.value;
+      });
+      document.getElementById('ev-apply-preset-btn')?.addEventListener('click', () => {
+        applyTeacherEventPreset(state.evPresetTeacher, false);
+        render();
+      });
+      document.getElementById('ev-save-preset-btn')?.addEventListener('click', saveCurrentTeacherEventPreset);
+
+      document.getElementById('ev-class-select')?.addEventListener('change', (e) => {
+        state.evClassKey = e.target.value;
+        const allowed = getAllowedClassesForSession();
+        const cls = allowed.find((c) => c.classKey === state.evClassKey) || getClassList().find((c) => c.classKey === state.evClassKey);
+        if (cls && cls.students[0]) state.evStudentName = cls.students[0].name;
+        render();
+      });
+      document.getElementById('ev-student-name')?.addEventListener('input', (e) => {
+        state.evStudentName = e.target.value;
+      });
+      document.getElementById('ev-student-select')?.addEventListener('change', (e) => {
+        state.evStudentName = e.target.value;
+        render();
+      });
+      document.querySelectorAll('[data-ev-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.evCategory = btn.getAttribute('data-ev-cat');
+          rebuildEvOrganizedText();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-toggle-ev]').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const id = cb.getAttribute('data-toggle-ev');
+          if (e.target.checked) {
+            state.evSelectedIds = Array.from(new Set([...state.evSelectedIds, id]));
+          } else {
+            state.evSelectedIds = state.evSelectedIds.filter((x) => x !== id);
+          }
+          rebuildEvOrganizedText();
+          render();
+        });
+      });
+      const byteInputEl = document.getElementById('ev-byte-limit');
+      if (byteInputEl) {
+        byteInputEl.addEventListener('input', (e) => {
+          const parsed = parseInt(e.target.value, 10);
+          if (!Number.isNaN(parsed)) {
+            state.evByteLimit = Math.max(20, Math.min(1500, parsed));
+          }
+          const rangeEl = document.getElementById('ev-byte-range');
+          if (rangeEl) rangeEl.value = String(state.evByteLimit);
+        });
+        byteInputEl.addEventListener('change', (e) => {
+          const parsed = parseInt(e.target.value, 10);
+          state.evByteLimit = Number.isNaN(parsed) ? 300 : Math.max(20, Math.min(1500, parsed));
+          rebuildEvOrganizedText();
+          render();
+        });
+        byteInputEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 10 : -10;
+          state.evByteLimit = Math.max(20, Math.min(1500, state.evByteLimit + delta));
+          rebuildEvOrganizedText();
+          render();
+        }, { passive: false });
+      }
+      const byteRangeEl = document.getElementById('ev-byte-range');
+      if (byteRangeEl) {
+        byteRangeEl.addEventListener('input', (e) => {
+          state.evByteLimit = Math.max(20, Math.min(1500, parseInt(e.target.value, 10) || 300));
+          const numEl = document.getElementById('ev-byte-limit');
+          if (numEl) numEl.value = String(state.evByteLimit);
+        });
+        byteRangeEl.addEventListener('change', (e) => {
+          state.evByteLimit = Math.max(20, Math.min(1500, parseInt(e.target.value, 10) || 300));
+          rebuildEvOrganizedText();
+          render();
+        });
+      }
+      document.querySelectorAll('[data-ev-draft]').forEach((ta) => {
+        ta.addEventListener('input', (e) => {
+          const id = ta.getAttribute('data-ev-draft');
+          state.evDrafts[id] = e.target.value;
+        });
+      });
+      document.getElementById('ev-organize-btn')?.addEventListener('click', () => {
+        rebuildEvOrganizedText();
+        state.evMessage = `${state.evByteLimit}byte 이하(${getBytes(state.evOrganizedText)}byte)로 정리했습니다.`;
+        render();
+      });
+      document.getElementById('ev-replace-btn')?.addEventListener('click', () => {
+        state.evOrganizedText = limitBytes(replaceForbidden(state.evOrganizedText), state.evByteLimit);
+        Object.keys(state.evDrafts).forEach((k) => {
+          state.evDrafts[k] = replaceForbidden(state.evDrafts[k]);
+        });
+        state.evMessage = '기재 금지 용어를 대체어로 변환했습니다.';
+        render();
+      });
+      document.getElementById('ev-organized-text')?.addEventListener('input', (e) => {
+        state.evOrganizedText = e.target.value;
+      });
+      document.getElementById('ev-save-btn')?.addEventListener('click', saveStudentEventRecord);
+      document.getElementById('ev-csv-btn')?.addEventListener('click', () => exportCsv('2026_대지고_행사특기사항_한셀.csv', state.savedOutputs));
+      document.getElementById('ev-xls-btn')?.addEventListener('click', () => exportXls('2026_대지고_행사특기사항_엑셀.xls', state.savedOutputs));
+
+      document.querySelectorAll('[data-edit-saved]').forEach((btn) => {
+        btn.addEventListener('click', () => loadSavedRecordForEdit(btn.getAttribute('data-edit-saved')));
+      });
+      document.querySelectorAll('[data-del-saved]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del-saved');
+          state.savedOutputs = state.savedOutputs.filter((r) => r.id !== id);
+          saveJson(STORAGE_KEYS.savedOutputs, state.savedOutputs);
+          render();
+        });
+      });
+
+      document.getElementById('admin-pin-input')?.addEventListener('input', (e) => { state.adminPin = e.target.value; });
+      document.getElementById('admin-unlock-btn')?.addEventListener('click', () => {
+        const pin = state.adminPin.trim();
+        if (pin === '2026' || pin === '260515') {
+          state.adminOpen = true;
+          state.adminMessage = '관리자 모드가 열렸습니다.';
+        } else {
+          state.adminMessage = '관리자 암호를 확인해 주세요. (2026)';
+        }
+        render();
+      });
+      document.getElementById('admin-lock-btn')?.addEventListener('click', () => {
+        state.adminOpen = false;
+        render();
+      });
+      document.getElementById('bulk-event-ta')?.addEventListener('input', (e) => { state.bulkEventInput = e.target.value; });
+      document.getElementById('bulk-event-btn')?.addEventListener('click', registerBulkEvents);
+      document.getElementById('bulk-cross-ta')?.addEventListener('input', (e) => { state.bulkCrossInput = e.target.value; });
+      document.getElementById('bulk-cross-btn')?.addEventListener('click', registerBulkCrossReviews);
+      document.getElementById('bulk-teacher-ta')?.addEventListener('input', (e) => { state.bulkTeacherInput = e.target.value; });
+      document.getElementById('bulk-teacher-btn')?.addEventListener('click', registerBulkTeachers);
+      document.getElementById('bulk-roster-class')?.addEventListener('change', (e) => { state.bulkClassKey = e.target.value; });
+      document.getElementById('bulk-roster-ta')?.addEventListener('input', (e) => { state.bulkRosterInput = e.target.value; });
+      document.getElementById('bulk-roster-btn')?.addEventListener('click', registerBulkClassRoster);
+    }
+
+    render();
+  </script>
+</body>
+</html>
