@@ -19,18 +19,21 @@
 
   <script>
     // =========================================================================
-    // 1. 저장소 키 및 기본 데이터
+    // 1. 저장소 키 및 상수 (학급별 최대 35명 · 학생별 수강과목·동아리·교사 매핑)
     // =========================================================================
+    const MAX_CLASS_STUDENTS = 35;
+
     const STORAGE_KEYS = {
-      session: 'daeji_portal_session_v4',
-      records: 'daeji_portal_records_v4',
-      events: 'daeji_portal_events_v4',
-      savedOutputs: 'daeji_portal_saved_outputs_v4',
-      crossReviews: 'daeji_portal_cross_reviews_v4',
-      customTeachers: 'daeji_portal_custom_teachers_v4',
-      customRoles: 'daeji_portal_custom_roles_v4',
-      customClasses: 'daeji_portal_custom_classes_v4',
-      teacherEventPresets: 'daeji_portal_teacher_event_presets_v4',
+      session: 'daeji_portal_session_v7',
+      records: 'daeji_portal_records_v7',
+      events: 'daeji_portal_events_v7',
+      savedOutputs: 'daeji_portal_saved_outputs_v7',
+      crossReviews: 'daeji_portal_cross_reviews_v7',
+      customTeachers: 'daeji_portal_custom_teachers_v7',
+      customRoles: 'daeji_portal_custom_roles_v7',
+      customClasses: 'daeji_portal_custom_classes_v7',
+      teacherEventPresets: 'daeji_portal_teacher_event_presets_v7',
+      deptStudentNotes: 'daeji_portal_dept_student_notes_v7',
     };
 
     const INITIAL_TEACHER_PASSWORDS = {
@@ -56,49 +59,178 @@
     };
 
     const INITIAL_TEACHER_ROLES = {
-      유미화: { roles: ['담임', '교과', '동아리'], classLabel: '1학년 1반', subject: '국어', club: '사유책방' },
-      이영실: { roles: ['부담임', '교과', '동아리'], classLabel: '1학년 1반', subject: '사회', club: '시사탐구부' },
-      김희정: { roles: ['담임', '교과', '동아리'], classLabel: '1학년 2반', subject: '통합사회', club: '사회경영탐구부' },
-      이규열: { roles: ['부담임', '교과', '동아리'], classLabel: '1학년 2반', subject: '과학', club: '화학생명실험부*' },
-      권현: { roles: ['담임', '교과', '동아리'], classLabel: '2학년 1반', subject: '정치와 법', club: '사회문제발굴부' },
-      남병규: { roles: ['부담임', '교과', '동아리'], classLabel: '2학년 1반', subject: '수학', club: '수리과학독서탐구부' },
-      최예지: { roles: ['담임', '교과', '동아리'], classLabel: '2학년 2반', subject: '생명과학', club: '환경과학탐구부*' },
-      서연주: { roles: ['부담임', '교과'], classLabel: '2학년 2반', subject: '영어', club: '' },
-      김민정: { roles: ['담임', '교과', '동아리'], classLabel: '3학년 1반', subject: '체육', club: '스포츠심화탐구부' },
-      박영례: { roles: ['부담임', '교과', '동아리'], classLabel: '3학년 1반', subject: '국어', club: '인문학독서부' },
+      유미화: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 1반', subject: '공통국어2', club: '사유책방' },
+      이영실: { roles: ['부담임', '동아리', '교과'], classLabel: '1학년 1반', subject: '공통국어2', club: '시사탐구부' },
+      조은민: { roles: ['부담임', '교과'], classLabel: '1학년 1반', subject: '한국사2', club: '' },
+      김서영: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 2반', subject: '체육1', club: '종합체육부' },
+      김미정: { roles: ['부담임', '교과'], classLabel: '1학년 2반', subject: '공통영어2', club: '' },
+      김희정: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 3반', subject: '통합사회2', club: '사회경영탐구부' },
+      김도현: { roles: ['부담임', '교과'], classLabel: '1학년 3반', subject: '공통수학2', club: '수학콘텐츠제작부' },
+      이규열: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 4반', subject: '통합과학2', club: '화학생명실험부*' },
+      박은주: { roles: ['부담임', '동아리', '교과'], classLabel: '1학년 4반', subject: '정보', club: '방송부' },
+      황승진: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 5반', subject: '기술·가정', club: '융합프로그래밍부' },
+      김은숙: { roles: ['부담임', '교과'], classLabel: '1학년 5반', subject: '기술·가정', club: '' },
+      백금숙: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 6반', subject: '통합사회2', club: '인문사회연구부' },
+      지승연: { roles: ['부담임', '교과'], classLabel: '1학년 6반', subject: '음악', club: '' },
+      정근영: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 7반', subject: '공통수학2', club: '수학탐구부' },
+      정혜진: { roles: ['부담임', '교과'], classLabel: '1학년 7반', subject: '한국사2', club: '' },
+      김은진: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 8반', subject: '공통영어2', club: '영어고전읽기부' },
+      고경원: { roles: ['부담임', '교과'], classLabel: '1학년 8반', subject: '공통국어2', club: '' },
+      강지현: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 9반', subject: '공통국어2', club: '구기체력부' },
+      전은주: { roles: ['부담임', '동아리', '교과'], classLabel: '1학년 9반', subject: '미술', club: '창의융합부' },
+      박슬예: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 10반', subject: '공통수학2', club: '인공지능탐구부' },
+      민원지: { roles: ['부담임', '교과'], classLabel: '1학년 10반', subject: '진로와 직업', club: '' },
+      박진흠: { roles: ['담임', '동아리', '교과'], classLabel: '1학년 특수학급', subject: '국어', club: '취미생활부' },
+      김근아: { roles: ['부담임', '교과'], classLabel: '1학년 특수학급', subject: '수학', club: '여가활동부' },
+
+      권현: { roles: ['담임', '동아리', '교과'], classLabel: '2학년 1반', subject: '정치와 법', club: '사회문제발굴부' },
+      김민정: { roles: ['부담임', '교과'], classLabel: '2학년 1반', subject: '스포츠 생활', club: '' },
+      남병규: { roles: ['담임', '동아리', '교과'], classLabel: '2학년 2반', subject: '대수', club: '수리과학독서탐구부' },
+      배민경: { roles: ['부담임', '동아리', '교과'], classLabel: '2학년 2반', subject: '영어 독해와 작문', club: '댄스부' },
+      고지은: { roles: ['담임', '동아리', '교과'], classLabel: '2학년 3반', subject: '영어 독해와 작문', club: '영상제작부' },
+      서연주: { roles: ['부담임', '교과'], classLabel: '2학년 3반', subject: '미적분Ⅰ', club: '' },
+      서은영: { roles: ['담임', '교과'], classLabel: '2학년 4반', subject: '일본어', club: '' },
+      유옥심: { roles: ['부담임', '교과'], classLabel: '2학년 4반', subject: '문학', club: '' },
+      최예지: { roles: ['담임', '동아리', '교과'], classLabel: '2학년 5반', subject: '지구과학Ⅰ', club: '환경과학탐구부*' },
+      정가린: { roles: ['부담임', '동아리', '교과'], classLabel: '2학년 5반', subject: '동아시아사', club: '융합교육탐구부' },
+      이재민: { roles: ['담임', '동아리', '교과'], classLabel: '2학년 6반', subject: '스포츠 생활', club: '기초체력부' },
+      김준호: { roles: ['부담임', '교과'], classLabel: '2학년 6반', subject: '미적분Ⅰ', club: '' },
+      송원주: { roles: ['담임', '동아리', '교과'], classLabel: '2학년 7반', subject: '문학', club: '사설기록부' },
+      홍안나: { roles: ['부담임', '동아리', '교과'], classLabel: '2학년 7반', subject: '화학Ⅰ', club: '화학탐구부*' },
+      신도은: { roles: ['담임', '동아리', '교과'], classLabel: '2학년 8반', subject: '생활과 윤리', club: '교육동아리' },
+      조수희: { roles: ['부담임', '교과'], classLabel: '2학년 8반', subject: '음악 감상과 비평', club: '' },
+      방수경: { roles: ['담임', '동아리', '교과'], classLabel: '2학년 9반', subject: '대수', club: '노벨상탐구부' },
+      노춘희: { roles: ['부담임', '교과'], classLabel: '2학년 9반', subject: '한국지리', club: '' },
+      김나희: { roles: ['담임', '동아리', '교과'], classLabel: '2학년 10반', subject: '미술 창작', club: '디자인탐구부' },
+      문성환: { roles: ['부담임', '교과'], classLabel: '2학년 10반', subject: '영어 독해와 작문', club: '' },
+
+      박영례: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 2반', subject: '화법과 작문', club: '인문학독서부' },
+      김승현: { roles: ['부담임', '교과'], classLabel: '3학년 2반', subject: '운동과 건강', club: '' },
+      강경순: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 3반', subject: '지구과학Ⅱ', club: '미래과학기술부' },
+      장지현: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 3반', subject: '윤리와 사상', club: '융합사회탐구부' },
+      신종수: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 4반', subject: '확률과 통계', club: '인공지능창의융합부' },
+      김지혜: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 4반', subject: '중국어Ⅰ', club: '인문다큐감상부' },
+      김화연: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 5반', subject: '세계사', club: '시사분석탐구부' },
+      김혁: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 5반', subject: '물리학Ⅱ', club: '물리천문부*' },
+      배수진: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 6반', subject: '영어권 문화', club: '국제예술문화탐구부' },
+      주미진: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 6반', subject: '일본어Ⅰ', club: '인문학주제탐구부' },
+      김형자: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 7반', subject: '정보', club: '진로탐구프로젝트' },
+      임미형: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 7반', subject: '언어와 매체', club: '독서창작부' },
+      전은영: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 8반', subject: '문학', club: '사회현상연구부' },
+      정아성: { roles: ['부담임', '교과'], classLabel: '3학년 8반', subject: '생활과 윤리', club: '' },
+      이지선: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 9반', subject: '기하', club: '사회현상연구부' },
+      이정원: { roles: ['담임', '교과'], classLabel: '3학년 9반', subject: '운동과 건강', club: '' },
+      서유현: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 10반', subject: '화학Ⅱ', club: '과학실험탐구부*' },
+      송정아: { roles: ['담임', '동아리', '교과'], classLabel: '3학년 10반', subject: '심화 영어', club: '글로벌문화예술연구부' },
+
+      유정원: { roles: ['부담임', '동아리', '교과'], classLabel: '3학년 1반', subject: '생명과학Ⅱ', club: '의료과학탐구부*' },
+      황소영: { roles: ['동아리', '교과'], classLabel: '', subject: '공통국어2', club: '신문편집부' },
+      최소영: { roles: ['동아리', '교과'], classLabel: '', subject: '공통수학2', club: '수로읽는세상' },
+      정주희: { roles: ['동아리', '교과'], classLabel: '', subject: '통합사회2', club: '정주희' },
+      문정미: { roles: ['교과'], classLabel: '', subject: '보건', club: '' },
+      이은하: { roles: ['교과'], classLabel: '', subject: '상담', club: '' },
     };
 
+    // 학생별 수강과목(courses) 및 동아리(club)를 포함한 학급 명단 구조
+    // 관리자 모드 4번에서 엑셀 붙여넣기로 교체할 때도 courses / club 속성이 안전하게 유지되도록 처리
     const INITIAL_CLASS_LIST = [
       {
         classKey: '1-1',
         classLabel: '1학년 1반',
         homeroom: '유미화',
         students: [
-          { no: '10101', name: '정지호' }, { no: '10102', name: '한서준' }, { no: '10103', name: '윤채원' },
-          { no: '10104', name: '김도윤' }, { no: '10105', name: '이서연' }, { no: '10106', name: '박지훈' },
-          { no: '10107', name: '최민서' }, { no: '10108', name: '강현우' }, { no: '10109', name: '조하은' },
-          { no: '10110', name: '오지민' }, { no: '10111', name: '서건우' }, { no: '10112', name: '문시현' },
-          { no: '10113', name: '백준혁' }, { no: '10114', name: '양서윤' }, { no: '10115', name: '이지훈' },
-          { no: '10116', name: '김서연' }, { no: '10117', name: '박지후' }, { no: '10118', name: '정다인' },
-          { no: '10119', name: '최민준' }, { no: '10120', name: '한유진' }, { no: '10121', name: '윤서하' },
-          { no: '10122', name: '강도현' }, { no: '10123', name: '이채민' }, { no: '10124', name: '박하은' },
-          { no: '10125', name: '김지우' },
+          { no: '10101', name: '김서은', club: '교육동아리', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10102', name: '김시은', club: '교육동아리', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10103', name: '김우진', club: '사회경영탐구부', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10104', name: '김주아', club: '융합프로그래밍부', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10105', name: '김찬교', club: '수리과학독서탐구부', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10106', name: '류은지', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10107', name: '박동준', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10108', name: '박민호', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10109', name: '서빛나', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10110', name: '서우진', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10111', name: '손동희', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10112', name: '신민준', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10113', name: '안준서', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10114', name: '왕서랑', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10115', name: '윤지후', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10116', name: '이남권', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10117', name: '이서현', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10118', name: '이승훈', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10119', name: '이예준', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10120', name: '이정남', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10121', name: '이해준', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10122', name: '정현서', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10123', name: '조경재', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10124', name: '최세은', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10125', name: '한이준', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10126', name: '홍채율', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
         ],
       },
       {
         classKey: '1-2',
         classLabel: '1학년 2반',
+        homeroom: '김서영',
+        students: [
+          { no: '10201', name: '강승우', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10202', name: '고예린', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10203', name: '권시현', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10204', name: '김도윤', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10205', name: '김민채', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10206', name: '김서하', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10207', name: '김수연', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10208', name: '김예담', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10209', name: '김은성', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10210', name: '김지훈', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10211', name: '김하린', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10212', name: '박건우', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10213', name: '박채연', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10214', name: '서지안', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10215', name: '신도형', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10216', name: '심서현', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10217', name: '안다인', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10218', name: '이도현', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10219', name: '이소율', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10220', name: '이준서', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10221', name: '임채원', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10222', name: '장서윤', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10223', name: '전민재', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10224', name: '정우주', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10225', name: '조아현', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10226', name: '최유나', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+        ],
+      },
+      {
+        classKey: '1-3',
+        classLabel: '1학년 3반',
         homeroom: '김희정',
         students: [
-          { no: '10201', name: '박민서' }, { no: '10202', name: '최도윤' }, { no: '10203', name: '이수아' },
-          { no: '10204', name: '김태현' }, { no: '10205', name: '윤지아' }, { no: '10206', name: '장서준' },
-          { no: '10207', name: '임채은' }, { no: '10208', name: '송건호' }, { no: '10209', name: '홍다연' },
-          { no: '10210', name: '신주원' }, { no: '10211', name: '권예준' }, { no: '10212', name: '남하윤' },
-          { no: '10213', name: '배지민' }, { no: '10214', name: '오서현' }, { no: '10215', name: '전도현' },
-          { no: '10216', name: '고은서' }, { no: '10217', name: '문준서' }, { no: '10218', name: '황지우' },
-          { no: '10219', name: '안채원' }, { no: '10220', name: '류현서' }, { no: '10221', name: '서준혁' },
-          { no: '10222', name: '오예원' }, { no: '10223', name: '조민서' }, { no: '10224', name: '남건우' },
-          { no: '10225', name: '배수아' },
+          { no: '10301', name: '강민지', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10302', name: '고태준', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10303', name: '권오현', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10304', name: '김건우', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10305', name: '김도희', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10306', name: '김민서', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10307', name: '김수민', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10308', name: '김예찬', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10309', name: '김재현', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10310', name: '김지환', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10311', name: '김현진', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10312', name: '박서연', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10313', name: '박지율', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10314', name: '송하준', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10315', name: '신서영', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10316', name: '오지윤', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10317', name: '윤서연', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10318', name: '이서진', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10319', name: '이수현', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10320', name: '이재원', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10321', name: '임하윤', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10322', name: '장유진', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10323', name: '전서준', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10324', name: '정지윤', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10325', name: '조예린', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
+          { no: '10326', name: '최주원', club: '', courses: ['공통국어2', '공통수학2', '공통영어2', '한국사2', '통합사회2', '통합과학2', '과학탐구실험2', '체육1', '음악', '미술', '정보', '기술·가정', '진로와 직업'] },
         ],
       },
       {
@@ -106,47 +238,13 @@
         classLabel: '2학년 1반',
         homeroom: '권현',
         students: [
-          { no: '20101', name: '서건우' }, { no: '20102', name: '오지민' }, { no: '20103', name: '조하은' },
-          { no: '20104', name: '문시현' }, { no: '20105', name: '백준혁' }, { no: '20106', name: '양서윤' },
-          { no: '20107', name: '김민재' }, { no: '20108', name: '이예린' }, { no: '20109', name: '박시우' },
-          { no: '20110', name: '최수빈' }, { no: '20111', name: '정우진' }, { no: '20112', name: '강소연' },
-          { no: '20113', name: '윤태민' }, { no: '20114', name: '한지민' }, { no: '20115', name: '조은서' },
-          { no: '20116', name: '임준호' }, { no: '20117', name: '송유나' }, { no: '20118', name: '홍승우' },
-          { no: '20119', name: '신다은' }, { no: '20120', name: '권현서' }, { no: '20121', name: '전현준' },
-          { no: '20122', name: '고지안' }, { no: '20123', name: '문서진' }, { no: '20124', name: '황다윤' },
-          { no: '20125', name: '안주호' },
-        ],
-      },
-      {
-        classKey: '2-2',
-        classLabel: '2학년 2반',
-        homeroom: '최예지',
-        students: [
-          { no: '20201', name: '이지훈' }, { no: '20202', name: '김서연' }, { no: '20203', name: '박지후' },
-          { no: '20204', name: '정다인' }, { no: '20205', name: '최민준' }, { no: '20206', name: '윤서하' },
-          { no: '20207', name: '강도현' }, { no: '20208', name: '이채민' }, { no: '20209', name: '박하은' },
-          { no: '20210', name: '김지우' }, { no: '20211', name: '서준혁' }, { no: '20212', name: '오예원' },
-          { no: '20213', name: '조민서' }, { no: '20214', name: '남건우' }, { no: '20215', name: '배수아' },
-          { no: '20216', name: '전현준' }, { no: '20217', name: '고지안' }, { no: '20218', name: '문서진' },
-          { no: '20219', name: '황다윤' }, { no: '20220', name: '안주호' }, { no: '20221', name: '정지호' },
-          { no: '20222', name: '한서준' }, { no: '20223', name: '윤채원' }, { no: '20224', name: '김도윤' },
-          { no: '20225', name: '이서연' },
-        ],
-      },
-      {
-        classKey: '3-1',
-        classLabel: '3학년 1반',
-        homeroom: '김민정',
-        students: [
-          { no: '30101', name: '김다은' }, { no: '30102', name: '강현우' }, { no: '30103', name: '배유진' },
-          { no: '30104', name: '이민호' }, { no: '30105', name: '박서현' }, { no: '30106', name: '최준영' },
-          { no: '30107', name: '정하늘' }, { no: '30108', name: '윤도훈' }, { no: '30109', name: '한지혜' },
-          { no: '30110', name: '조성민' }, { no: '30111', name: '임수현' }, { no: '30112', name: '송재윤' },
-          { no: '30113', name: '홍예진' }, { no: '30114', name: '신건희' }, { no: '30115', name: '권민지' },
-          { no: '30116', name: '남서준' }, { no: '30117', name: '오지훈' }, { no: '30118', name: '전은비' },
-          { no: '30119', name: '고태윤' }, { no: '30120', name: '문채린' }, { no: '30121', name: '박지훈' },
-          { no: '30122', name: '최민서' }, { no: '30123', name: '조하은' }, { no: '30124', name: '오지민' },
-          { no: '30125', name: '서건우' },
+          { no: '20101', name: '고규민', club: '', courses: ['화법과 언어', '대수', '미적분Ⅰ', '영어 독해와 작문', '정치와 법', '생활과 윤리', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '스포츠 생활'] },
+          { no: '20102', name: '권준영', club: '', courses: ['화법과 언어', '대수', '미적분Ⅰ', '영어 독해와 작문', '정치와 법', '생활과 윤리', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '스포츠 생활'] },
+          { no: '20103', name: '김단아', club: '', courses: ['화법과 언어', '대수', '미적분Ⅰ', '영어 독해와 작문', '정치와 법', '생활과 윤리', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '스포츠 생활'] },
+          { no: '20104', name: '김성찬', club: '', courses: ['화법과 언어', '대수', '미적분Ⅰ', '영어 독해와 작문', '정치와 법', '생활과 윤리', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '스포츠 생활'] },
+          { no: '20105', name: '김소희', club: '', courses: ['화법과 언어', '대수', '미적분Ⅰ', '영어 독해와 작문', '정치와 법', '생활과 윤리', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '스포츠 생활'] },
+          { no: '20106', name: '김정우', club: '', courses: ['화법과 언어', '대수', '미적분Ⅰ', '영어 독해와 작문', '정치와 법', '생활과 윤리', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '스포츠 생활'] },
+          { no: '20107', name: '김지유', club: '', courses: ['화법과 언어', '대수', '미적분Ⅰ', '영어 독해와 작문', '정치와 법', '생활과 윤리', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '스포츠 생활'] },
         ],
       },
     ];
@@ -182,58 +280,7 @@
       { id: 'ev-lif-1', dept: '학생생활부', category: '봉사', title: '교내 환경 정화 및 공동체 봉사활동', template: '교내 공동체 봉사활동에 꾸준히 참여하여 주변 환경을 쾌적하게 조성하고, 타인을 배려하는 책임감 있는 태도를 보임.' },
     ];
 
-    const INITIAL_TEACHER_EVENT_PRESETS = {
-      유미화: {
-        classKey: '1-1',
-        category: '자율자치',
-        byteLimit: 300,
-        selectedIds: ['ev-cur-1', 'ev-edu-1'],
-        customTemplates: {
-          'ev-cur-1': '1학년 1반 학급 활동 및 교과 연계 탐구 발표회에서 핵심 쟁점을 정리하고 차분하게 발표하며 학업 역량을 기름.',
-          'ev-edu-1': '독서·토론 활동에서 타인의 의견을 경청하고 근거를 바탕으로 자신의 생각을 논리적으로 전달함.',
-        },
-      },
-      김희정: {
-        classKey: '1-2',
-        category: '자율자치',
-        byteLimit: 300,
-        selectedIds: ['ev-cur-1', 'ev-edu-2'],
-        customTemplates: {
-          'ev-cur-1': '1학년 2반 통합 탐구 활동에 성실히 참여하여 자료를 비교·분석하고 핵심 내용을 구조화함.',
-          'ev-edu-2': '학습 점검과 목표 설정 활동에 꾸준히 임하며 스스로 학습 계획을 세우고 실천함.',
-        },
-      },
-      권현: {
-        classKey: '2-1',
-        category: '진로',
-        byteLimit: 350,
-        selectedIds: ['ev-cur-2', 'ev-car-1'],
-        customTemplates: {
-          'ev-cur-2': '2학년 1반 진로·선택 과목 연계 활동에서 사회 제도 및 진로 방향과 연결해 학업 계획을 구체화함.',
-          'ev-car-1': '전공 탐색 및 진로 멘토링에 적극적으로 참여하여 관심 분야의 특성과 준비 과정을 체계적으로 탐색함.',
-        },
-      },
-      최예지: {
-        classKey: '2-2',
-        category: '진로',
-        byteLimit: 350,
-        selectedIds: ['ev-cre-1', 'ev-car-1'],
-        customTemplates: {
-          'ev-cre-1': '2학년 2반 탐구 활동에서 가설 검증과 관찰 기록을 꼼꼼히 수행하며 과학적 탐구 역량을 높임.',
-          'ev-car-1': '진로 탐색 활동에서 관심 분야의 역량을 조사하고 자신의 진로 계획을 차분히 정리함.',
-        },
-      },
-      김민정: {
-        classKey: '3-1',
-        category: '봉사',
-        byteLimit: 300,
-        selectedIds: ['ev-lif-1', 'ev-cre-3'],
-        customTemplates: {
-          'ev-lif-1': '3학년 1반 공동체 봉사활동에 책임감을 가지고 참여하며 학급과 학교 환경을 쾌적하게 가꿈.',
-          'ev-cre-3': '동료들과 협력하며 안내·지원 활동에 성실히 임해 공동체 의식을 실천함.',
-        },
-      },
-    };
+    const INITIAL_TEACHER_EVENT_PRESETS = {};
 
     const PROHIBITED_WORDS = [
       { forbidden: '서울대', replacement: '관심 대학' },
@@ -252,11 +299,7 @@
       { forbidden: '구글', replacement: '온라인 학술 검색' },
     ];
 
-    const INITIAL_CROSS_REVIEWS = [
-      { id: 'cr1', reviewer: '유미화', subject: '국어', classLabel: '1학년 2반', ownerTeacher: '김희정' },
-      { id: 'cr2', reviewer: '권현', subject: '정치와 법', classLabel: '2학년 2반', ownerTeacher: '최예지' },
-      { id: 'cr3', reviewer: '최예지', subject: '생명과학', classLabel: '1학년 2반', ownerTeacher: '이규열' },
-    ];
+    const INITIAL_CROSS_REVIEWS = [];
 
     // =========================================================================
     // 2. 유틸리티 함수
@@ -357,6 +400,7 @@
       savedOutputs: loadJson(STORAGE_KEYS.savedOutputs, []),
       crossReviews: loadJson(STORAGE_KEYS.crossReviews, INITIAL_CROSS_REVIEWS),
       teacherEventPresets: loadJson(STORAGE_KEYS.teacherEventPresets, INITIAL_TEACHER_EVENT_PRESETS),
+      deptStudentNotes: loadJson(STORAGE_KEYS.deptStudentNotes, {}),
 
       schedTeacher: '',
       schedRoles: ['담임', '부담임', '교과', '동아리'],
@@ -367,7 +411,7 @@
       inpArea: '과세특',
       inpClassKey: '1-1',
       inpStudentNo: '10101',
-      inpSubject: '국어',
+      inpSubject: '공통국어2',
       inpTargetTeacher: '유미화',
       inpContent: '',
       inputMessage: '',
@@ -380,9 +424,9 @@
       selectedRecordIds: [],
       reviewMessage: '',
 
-      evPresetTeacher: '유미화',
+      evPresetTeacher: '',
       evClassKey: '1-1',
-      evStudentName: '정지호',
+      evStudentName: '김서은',
       evCategory: '자율자치',
       evByteLimit: 300,
       evSelectedIds: INITIAL_DEPT_EVENTS.map((e) => e.id),
@@ -390,13 +434,15 @@
       evOrganizedText: '',
       evEditingId: null,
       evMessage: '',
+      evActiveDept: '',
+      evDeptStudentFilterNo: '',
 
       adminOpen: false,
       adminPin: '',
       bulkEventInput: '',
       bulkCrossInput: '',
       bulkTeacherInput: '',
-      bulkClassKey: '2-1',
+      bulkClassKey: '1-1',
       bulkRosterInput: '',
       adminMessage: '',
     };
@@ -413,6 +459,22 @@
 
     function getAllRoles() {
       return { ...INITIAL_TEACHER_ROLES, ...state.customRoles };
+    }
+
+    function getStudentCourses(student) {
+      if (!student) return [];
+      if (Array.isArray(student.courses) && student.courses.length > 0) {
+        return student.courses;
+      }
+      return [];
+    }
+
+    function getTeachersForSubject(subjectName) {
+      if (!subjectName) return [];
+      const rolesMap = getAllRoles();
+      return Object.entries(rolesMap)
+        .filter(([, info]) => info && info.subject && info.subject.includes(subjectName))
+        .map(([tName]) => tName);
     }
 
     function isHomeroomSession() {
@@ -469,6 +531,171 @@
       return filtered.length > 0 ? filtered : classList;
     }
 
+    function getCurrentEvClass() {
+      const classList = getClassList();
+      const allowedClasses = getAllowedClassesForSession();
+      return allowedClasses.find((c) => c.classKey === state.evClassKey) || allowedClasses[0] || classList[0];
+    }
+
+    function getExistingStudentNoteText(studentNo, studentName, classLabel) {
+      const saved = state.savedOutputs.find(
+        (r) => r.studentNo === studentNo || (r.studentName === studentName && r.classLabel === classLabel)
+      );
+      if (saved) {
+        return saved.summaryText || saved.originalText || '';
+      }
+      const recs = state.records.filter((r) => r.studentNo === studentNo);
+      if (recs.length > 0) {
+        return recs.map((r) => r.content).join(' ');
+      }
+      return '';
+    }
+
+    function ensureDeptBucket(dept) {
+      if (!state.deptStudentNotes[dept] || typeof state.deptStudentNotes[dept] !== 'object') {
+        state.deptStudentNotes[dept] = { participants: {} };
+      }
+      if (!state.deptStudentNotes[dept].participants || typeof state.deptStudentNotes[dept].participants !== 'object') {
+        state.deptStudentNotes[dept].participants = {};
+      }
+      return state.deptStudentNotes[dept];
+    }
+
+    function toggleDeptParticipant(dept, stu) {
+      const bucket = ensureDeptBucket(dept);
+      const cls = getCurrentEvClass();
+      if (Object.prototype.hasOwnProperty.call(bucket.participants, stu.no)) {
+        delete bucket.participants[stu.no];
+      } else {
+        const existingNote = getExistingStudentNoteText(stu.no, stu.name, cls ? cls.classLabel : '');
+        bucket.participants[stu.no] = existingNote || `${stu.name} 학생이 부서 행사에 참여하여 활동 내용을 성실히 수행함.`;
+      }
+      saveJson(STORAGE_KEYS.deptStudentNotes, state.deptStudentNotes);
+      render();
+    }
+
+    function importExistingStudentNotesToDept(dept) {
+      const cls = getCurrentEvClass();
+      if (!cls) return;
+      const bucket = ensureDeptBucket(dept);
+      let importedCount = 0;
+
+      cls.students.forEach((stu) => {
+        const existing = getExistingStudentNoteText(stu.no, stu.name, cls.classLabel);
+        if (existing) {
+          bucket.participants[stu.no] = existing;
+          importedCount += 1;
+        }
+      });
+
+      if (importedCount === 0 && cls.students[0]) {
+        const first = cls.students[0];
+        bucket.participants[first.no] = `${first.name} 학생 참여 활동 특기사항을 입력해 주세요.`;
+      }
+
+      saveJson(STORAGE_KEYS.deptStudentNotes, state.deptStudentNotes);
+      state.evMessage = `${dept}에 ${cls.classLabel} 학생 특기사항 ${importedCount}건을 불러와 부서별로 정리했습니다.`;
+      render();
+    }
+
+    function applyDeptNotesToEventsAndSummary(dept) {
+      const bucket = ensureDeptBucket(dept);
+      const cls = getCurrentEvClass();
+      const studentMap = new Map((cls ? cls.students : []).map((s) => [s.no, s.name]));
+      const entries = Object.entries(bucket.participants).filter(([, txt]) => String(txt || '').trim().length > 0);
+
+      if (entries.length === 0) {
+        state.evMessage = `${dept}에 반영할 참여 학생 특기사항이 없습니다.`;
+        render();
+        return;
+      }
+
+      const combinedDeptNote = entries
+        .map(([no, txt]) => {
+          const sName = studentMap.get(no) || no;
+          return `${sName}: ${String(txt).trim()}`;
+        })
+        .join(' ');
+
+      const matchingEvents = state.events.filter((e) => e.category === state.evCategory && e.dept === dept);
+      const targetEvents = matchingEvents.length > 0 ? matchingEvents : state.events.filter((e) => e.dept === dept);
+
+      targetEvents.forEach((ev) => {
+        state.evDrafts[ev.id] = replaceForbidden(combinedDeptNote);
+        if (!state.evSelectedIds.includes(ev.id)) {
+          state.evSelectedIds = [...state.evSelectedIds, ev.id];
+        }
+      });
+
+      rebuildEvOrganizedText();
+      state.evMessage = `${dept} 참여 학생(${entries.length}명) 특기사항을 부서 행사 문구 및 요약 창에 반영했습니다.`;
+      render();
+    }
+
+    function applyDeptNotesToStudentRoster(dept) {
+      const bucket = ensureDeptBucket(dept);
+      const cls = getCurrentEvClass();
+      if (!cls) return;
+      const studentMap = new Map(cls.students.map((s) => [s.no, s]));
+      const entries = Object.entries(bucket.participants).filter(([, txt]) => String(txt || '').trim().length > 0);
+
+      if (entries.length === 0) {
+        state.evMessage = `${dept}에 명렬 기록으로 반영할 참여 학생 특기사항이 없습니다.`;
+        render();
+        return;
+      }
+
+      const nowStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      let updatedCount = 0;
+      let createdCount = 0;
+
+      entries.forEach(([no, rawTxt]) => {
+        const stu = studentMap.get(no);
+        const sName = stu ? stu.name : no;
+        const cleanNote = replaceForbidden(String(rawTxt).trim());
+        const summarized = limitBytes(cleanNote, state.evByteLimit);
+        const originalText = `[${dept} · ${state.evCategory}] ${cleanNote}`;
+
+        const existingIdx = state.savedOutputs.findIndex(
+          (r) => r.studentNo === no && r.classLabel === cls.classLabel && r.category === state.evCategory
+        );
+
+        if (existingIdx >= 0) {
+          const prev = state.savedOutputs[existingIdx];
+          const mergedOriginal = prev.originalText.includes(`[${dept} · ${state.evCategory}]`)
+            ? prev.originalText.replace(new RegExp(`\\[${dept} · ${state.evCategory}\\][^/]*`), originalText)
+            : `${prev.originalText} / ${originalText}`;
+          const mergedSummary = limitBytes(`${prev.summaryText} ${summarized}`.trim(), state.evByteLimit);
+          state.savedOutputs[existingIdx] = {
+            ...prev,
+            originalText: mergedOriginal,
+            summaryText: mergedSummary,
+            summaryBytes: getBytes(mergedSummary),
+            savedAt: nowStr,
+          };
+          updatedCount += 1;
+        } else {
+          state.savedOutputs.unshift({
+            id: 'ev-dept-' + Date.now() + '-' + no,
+            classLabel: cls.classLabel,
+            studentNo: no,
+            studentName: sName,
+            category: state.evCategory,
+            fullItems: [{ dept, title: `${dept} 참여 특기사항`, text: cleanNote }],
+            originalText,
+            summaryText: summarized,
+            summaryBytes: getBytes(summarized),
+            savedAt: nowStr,
+          });
+          createdCount += 1;
+        }
+      });
+
+      saveJson(STORAGE_KEYS.savedOutputs, state.savedOutputs);
+      state.evMessage = `${dept} 참여 학생 ${entries.length}명의 특기사항을 ${cls.classLabel} 명렬 기록에 반영했습니다 (신규 ${createdCount}건 · 갱신 ${updatedCount}건).`;
+      render();
+    }
+
     function rebuildEvOrganizedText() {
       const catEvents = state.events.filter((e) => e.category === state.evCategory);
       const chosen = catEvents.filter((e) => state.evSelectedIds.includes(e.id));
@@ -519,7 +746,12 @@
     }
 
     function saveCurrentTeacherEventPreset() {
-      const teacherName = (state.evPresetTeacher || state.session?.name || '유미화').trim();
+      const teacherName = (state.evPresetTeacher || state.session?.name || '').trim();
+      if (!teacherName) {
+        state.evMessage = '저장할 교사를 선택하거나 로그인해 주세요.';
+        render();
+        return;
+      }
       const customTemplates = {};
       state.events.forEach((evt) => {
         customTemplates[evt.id] = state.evDrafts[evt.id] ?? evt.template;
@@ -577,6 +809,7 @@
 
       const isHomeroomTeacher = isHomeroomSession();
       if (isHomeroomTeacher) {
+        state.evPresetTeacher = teacherName;
         applyTeacherEventPreset(teacherName, true);
       } else if (state.activeTab === 'events') {
         state.activeTab = 'schedule';
@@ -955,6 +1188,19 @@
         render();
         return;
       }
+      if (lines.length > MAX_CLASS_STUDENTS) {
+        state.adminMessage = `한 학급 최대 인원(${MAX_CLASS_STUDENTS}명)을 초과했습니다 (${lines.length}명 입력됨).`;
+        render();
+        return;
+      }
+
+      const baseList = getClassList().map((cls) => ({ ...cls, students: [...cls.students] }));
+      const targetCls = baseList.find((c) => c.classKey === state.bulkClassKey);
+      if (!targetCls) return;
+
+      const prevByNo = new Map(targetCls.students.map((s) => [s.no, s]));
+      const prevByName = new Map(targetCls.students.map((s) => [s.name, s]));
+
       const parsedStudents = lines.map((line, idx) => {
         const parts = line.includes('|')
           ? line.split('|')
@@ -965,7 +1211,14 @@
           : line.split(/\s+/);
         const no = (parts[0] || '').trim() || String(idx + 1).padStart(5, '0');
         const name = (parts.slice(1).join(' ') || '').trim();
-        return name ? { no, name } : null;
+        if (!name) return null;
+        const prev = prevByNo.get(no) || prevByName.get(name);
+        return {
+          no,
+          name,
+          courses: prev && Array.isArray(prev.courses) ? prev.courses : [],
+          club: prev && prev.club ? prev.club : '',
+        };
       }).filter(Boolean);
 
       if (parsedStudents.length === 0) {
@@ -974,9 +1227,6 @@
         return;
       }
 
-      const baseList = getClassList().map((cls) => ({ ...cls, students: [...cls.students] }));
-      const targetCls = baseList.find((c) => c.classKey === state.bulkClassKey);
-      if (!targetCls) return;
       targetCls.students = parsedStudents;
       state.customClasses = baseList;
       saveJson(STORAGE_KEYS.customClasses, state.customClasses);
@@ -1000,7 +1250,7 @@
                 교사 / 관리자 로그인
               </h1>
               <p class="text-xs text-slate-500 leading-relaxed">
-                교사 이름과 비밀번호를 입력해 접속하세요. 관리자는 이름에 <strong>관리자</strong>, 비밀번호에 <strong>2026</strong>을 입력하면 됩니다.
+                배정된 교사 이름과 비밀번호를 입력해 접속하세요. 관리자 계정은 이름에 <strong>관리자</strong>를 입력해 접속할 수 있습니다.
               </p>
             </div>
 
@@ -1013,7 +1263,7 @@
                   id="login-name"
                   type="text"
                   autocomplete="off"
-                  placeholder="교사 이름 또는 관리자 입력"
+                  placeholder="이름 입력"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
@@ -1035,7 +1285,7 @@
                   id="login-pw"
                   type="${state.showPassword ? 'text' : 'password'}"
                   autocomplete="new-password"
-                  placeholder="비밀번호 입력 (관리자: 2026)"
+                  placeholder="비밀번호 입력"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
@@ -1146,7 +1396,7 @@
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div class="flex-1 space-y-1">
                 <label for="sched-teacher-input" class="block text-sm font-extrabold text-slate-800">
-                  교사 이름 입력 또는 선택 (담임 / 부담임 / 교과 / 동아리 자동 선택 및 수동 선택)
+                  교사 이름 조회 (담임 / 부담임 / 교과 / 동아리 자동 선택 및 수동 선택)
                 </label>
                 <input
                   id="sched-teacher-input"
@@ -1236,6 +1486,9 @@
       const matchedCross = q ? state.crossReviews.filter((cr) => cr.reviewer.includes(q)) : [];
       const allowedClasses = getInputClassesForSession();
       const clsObj = allowedClasses.find((c) => c.classKey === state.inpClassKey) || allowedClasses[0] || classList[0];
+      const selectedStu = clsObj.students.find((s) => s.no === state.inpStudentNo) || clsObj.students[0];
+      const stuCourses = getStudentCourses(selectedStu);
+      const matchedSubjectTeachers = getTeachersForSubject(state.inpSubject);
 
       return `
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -1278,16 +1531,46 @@
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">담당 학급</label>
                 <select id="inp-class" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-                  ${allowedClasses.map((c) => `<option value="${c.classKey}" ${clsObj.classKey === c.classKey ? 'selected' : ''}>${c.classLabel}</option>`).join('')}
+                  ${allowedClasses.map((c) => `<option value="${c.classKey}" ${clsObj.classKey === c.classKey ? 'selected' : ''}>${c.classLabel} (${c.students.length}명)</option>`).join('')}
                 </select>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">학생 (${clsObj.students.length}명 전원)</label>
                 <select id="inp-student" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-                  ${clsObj.students.map((s) => `<option value="${s.no}" ${state.inpStudentNo === s.no ? 'selected' : ''}>${s.no} ${s.name}</option>`).join('')}
+                  ${clsObj.students.map((s) => `<option value="${s.no}" ${selectedStu && selectedStu.no === s.no ? 'selected' : ''}>${s.no} ${s.name}</option>`).join('')}
                 </select>
               </div>
             </div>
+
+            ${selectedStu ? `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span class="font-extrabold text-slate-800">
+                    ${escapeHtml(selectedStu.no)} ${escapeHtml(selectedStu.name)} 수강 과목 (${stuCourses.length}과목)
+                  </span>
+                  <span class="text-slate-600 font-semibold">
+                    동아리: ${escapeHtml(selectedStu.club || '미등록')}
+                  </span>
+                </div>
+                ${stuCourses.length > 0 ? `
+                  <div class="flex flex-wrap gap-1 pt-0.5">
+                    ${stuCourses.map((cName) => `
+                      <button
+                        type="button"
+                        data-quick-subject="${escapeHtml(cName)}"
+                        class="px-2 py-0.5 rounded-md border text-[11px] font-bold transition cursor-pointer ${
+                          state.inpSubject === cName
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-emerald-50'
+                        }"
+                      >
+                        ${escapeHtml(cName)}
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -1297,6 +1580,19 @@
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">담당 교사</label>
                 <input id="inp-target" type="text" value="${escapeHtml(state.inpTargetTeacher)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                ${matchedSubjectTeachers.length > 0 ? `
+                  <div class="flex flex-wrap gap-1 mt-1">
+                    ${matchedSubjectTeachers.map((tName) => `
+                      <button
+                        type="button"
+                        data-quick-teacher="${escapeHtml(tName)}"
+                        class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                      >
+                        ${escapeHtml(tName)}
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
               </div>
             </div>
 
@@ -1349,89 +1645,28 @@
 
       const mode = state.reviewActiveMode || 'all';
 
-      const NEIS_MOVING_GROUPS = {
-        '정치와 법': [
-          {
-            groupLabel: '나이스 편성반 2-정법1반 (이동수업)',
-            subtitle: '2학년 이동반 · 담당 권현',
-            students: [
-              { no: '20101', name: '서건우', originClass: '2학년 1반' },
-              { no: '20102', name: '오지민', originClass: '2학년 1반' },
-              { no: '20202', name: '김서연', originClass: '2학년 2반' },
-              { no: '20203', name: '박지후', originClass: '2학년 2반' },
-            ],
-          },
-          {
-            groupLabel: '나이스 편성반 2-정법2반 (이동수업)',
-            subtitle: '2학년 이동반 · 담당 권현',
-            students: [
-              { no: '20103', name: '조하은', originClass: '2학년 1반' },
-              { no: '20104', name: '문시현', originClass: '2학년 1반' },
-              { no: '20201', name: '이지훈', originClass: '2학년 2반' },
-              { no: '20204', name: '정다인', originClass: '2학년 2반' },
-            ],
-          },
-        ],
-        생명과학: [
-          {
-            groupLabel: '나이스 편성반 2-생명1반 (이동수업)',
-            subtitle: '2학년 이동반 · 담당 최예지',
-            students: [
-              { no: '20201', name: '이지훈', originClass: '2학년 2반' },
-              { no: '20202', name: '김서연', originClass: '2학년 2반' },
-              { no: '20203', name: '박지후', originClass: '2학년 2반' },
-              { no: '20105', name: '백준혁', originClass: '2학년 1반' },
-            ],
-          },
-        ],
-        영어: [
-          {
-            groupLabel: '나이스 편성반 2-영어A반 (이동수업)',
-            subtitle: '2학년 이동반 · 담당 서연주',
-            students: [
-              { no: '20201', name: '이지훈', originClass: '2학년 2반' },
-              { no: '20202', name: '김서연', originClass: '2학년 2반' },
-              { no: '20101', name: '서건우', originClass: '2학년 1반' },
-              { no: '20106', name: '양서윤', originClass: '2학년 1반' },
-            ],
-          },
-        ],
-      };
+      const subjectTargetClasses = classList.filter((cls) => {
+        if (!q || state.session?.role === 'admin') return true;
+        if (!assignedSubject) return true;
+        return cls.students.some((stu) => getStudentCourses(stu).some((cName) => cName.includes(assignedSubject) || assignedSubject.includes(cName)));
+      });
 
-      const isMovingSubject = Boolean(assignedSubject && NEIS_MOVING_GROUPS[assignedSubject]);
-
-      const SUBJECT_GRADE_MAP = {
-        국어: ['1학년'],
-        사회: ['1학년'],
-        통합사회: ['1학년'],
-        과학: ['1학년'],
-        수학: ['1학년', '2학년'],
-        '정치와 법': ['2학년'],
-        생명과학: ['2학년'],
-        영어: ['2학년'],
-        체육: ['1학년', '2학년', '3학년'],
-      };
-      const allowedGradesForSubject =
-        assignedSubject && SUBJECT_GRADE_MAP[assignedSubject]
-          ? SUBJECT_GRADE_MAP[assignedSubject]
-          : null;
-      const subjectTargetClasses = allowedGradesForSubject
-        ? classList.filter((c) =>
-            allowedGradesForSubject.some((g) => c.classLabel.startsWith(g))
-          )
-        : classList;
-
-      const subjectDisplayGroups = isMovingSubject
-        ? NEIS_MOVING_GROUPS[assignedSubject]
-        : subjectTargetClasses.map((cls) => ({
-            groupLabel: cls.classLabel,
-            subtitle: `담임 ${cls.homeroom} (${cls.students.length}명 전원)`,
-            students: cls.students.map((s) => ({
-              no: s.no,
-              name: s.name,
-              originClass: cls.classLabel,
-            })),
-          }));
+      const subjectDisplayGroups = subjectTargetClasses.map((cls) => {
+        const enrolledStudents = cls.students.filter((stu) => {
+          if (!assignedSubject) return true;
+          const courses = getStudentCourses(stu);
+          return courses.length === 0 || courses.some((cName) => cName.includes(assignedSubject) || assignedSubject.includes(cName));
+        });
+        return {
+          groupLabel: cls.classLabel,
+          subtitle: `담임 ${cls.homeroom} (${enrolledStudents.length}명 수강 / 전체 ${cls.students.length}명)`,
+          students: enrolledStudents.map((s) => ({
+            no: s.no,
+            name: s.name,
+            originClass: cls.classLabel,
+          })),
+        };
+      });
 
       const classAreas = ['자율', '진로', '봉사', '행발'];
       const classRecords = state.records.filter((r) =>
@@ -1439,9 +1674,6 @@
       );
 
       const subjectRecords = state.records.filter((r) => {
-        if (isMovingSubject) {
-          return r.subject === assignedSubject || r.subject.includes(assignedSubject);
-        }
         const inTargetClass = subjectTargetClasses.some((c) => c.classLabel === r.classLabel);
         if (!inTargetClass) return false;
         if (assignedSubject) {
@@ -1463,38 +1695,52 @@
         : classList;
 
       const fullRoster = baseRosterClasses.flatMap((cls) =>
-        cls.students.map((stu) => {
-          const sourceRecs =
-            mode === 'subject'
-              ? subjectRecords
-              : mode === 'club'
-              ? clubRecords
-              : mode === 'class'
-              ? classRecords.filter((r) =>
-                  state.reviewClassAreaFilter === '전체'
-                    ? true
-                    : r.area === state.reviewClassAreaFilter
-                )
-              : state.records.filter((r) =>
-                  q
-                    ? r.targetTeacher.includes(q) ||
-                      assignedClasses.includes(r.classLabel) ||
-                      (assignedSubject && r.subject.includes(assignedSubject)) ||
-                      (assignedClub && r.subject.includes(assignedClub))
-                    : true
-                );
+        cls.students
+          .filter((stu) => {
+            if (mode === 'subject' && assignedSubject) {
+              const courses = getStudentCourses(stu);
+              return courses.length === 0 || courses.some((cName) => cName.includes(assignedSubject) || assignedSubject.includes(cName));
+            }
+            if (mode === 'club' && assignedClub) {
+              const cleanClub = assignedClub.replace(/\*$/, '');
+              return !stu.club || stu.club.includes(cleanClub) || cleanClub.includes(stu.club);
+            }
+            return true;
+          })
+          .map((stu) => {
+            const sourceRecs =
+              mode === 'subject'
+                ? subjectRecords
+                : mode === 'club'
+                ? clubRecords
+                : mode === 'class'
+                ? classRecords.filter((r) =>
+                    state.reviewClassAreaFilter === '전체'
+                      ? true
+                      : r.area === state.reviewClassAreaFilter
+                  )
+                : state.records.filter((r) =>
+                    q
+                      ? r.targetTeacher.includes(q) ||
+                        assignedClasses.includes(r.classLabel) ||
+                        (assignedSubject && r.subject.includes(assignedSubject)) ||
+                        (assignedClub && r.subject.includes(assignedClub))
+                      : true
+                  );
 
-          const stuRecords = sourceRecs.filter((r) => r.studentNo === stu.no);
-          const hasUnresolved = stuRecords.some((r) => r.status !== '반영완료');
-          return {
-            classLabel: cls.classLabel,
-            no: stu.no,
-            name: stu.name,
-            records: stuRecords,
-            hasIssue: stuRecords.length > 0,
-            hasUnresolved,
-          };
-        })
+            const stuRecords = sourceRecs.filter((r) => r.studentNo === stu.no);
+            const hasUnresolved = stuRecords.some((r) => r.status !== '반영완료');
+            return {
+              classLabel: cls.classLabel,
+              no: stu.no,
+              name: stu.name,
+              club: stu.club || '',
+              courses: getStudentCourses(stu),
+              records: stuRecords,
+              hasIssue: stuRecords.length > 0,
+              hasUnresolved,
+            };
+          })
       );
 
       const visibleRoster = state.reviewOnlyModified
@@ -1574,7 +1820,7 @@
                 }"
               >
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold text-emerald-700">담당 교과 (학급별 명렬·수정 표시)</span>
+                  <span class="text-[11px] font-bold text-emerald-700">담당 교과 (수강 학생 명렬·수정 표시)</span>
                   <span class="text-[10px] font-extrabold text-emerald-700 underline">누르면 보기</span>
                 </div>
                 <div class="text-sm font-extrabold text-emerald-950 mt-0.5">
@@ -1662,7 +1908,7 @@
               <div class="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h3 class="text-xs font-extrabold text-emerald-950">
-                    [${escapeHtml(assignedSubject || '전체 교과')}] ${isMovingSubject ? '나이스 편성반 기준 명렬' : '학급별 전원 명렬'} 및 수정사항 (${subjectRecords.length}건)
+                    [${escapeHtml(assignedSubject || '전체 교과')}] 학급별 수강 학생 명렬 및 수정사항 (${subjectRecords.length}건)
                   </h3>
                 </div>
 
@@ -1699,7 +1945,6 @@
                                 <div class="flex items-center justify-between gap-1">
                                   <span class="text-xs font-extrabold text-slate-900">
                                     ${escapeHtml(stu.no)} ${escapeHtml(stu.name)}
-                                    ${isMovingSubject && stu.originClass ? `<span class="text-[10px] font-normal text-slate-500">(${escapeHtml(stu.originClass)})</span>` : ''}
                                     ${hasIssue ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] ${isDone ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${isDone ? '반영완료' : '수정필요'}</span>` : ''}
                                   </span>
                                   ${hasIssue ? `
@@ -1734,7 +1979,7 @@
               <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h3 class="text-xs font-extrabold text-amber-950">
-                    [${escapeHtml(assignedClub || '동아리')}] 전원 명단 및 수정사항 (${clubRecords.length}건)
+                    [${escapeHtml(assignedClub || '동아리')}] 명단 및 수정사항 (${clubRecords.length}건)
                   </h3>
                 </div>
 
@@ -1782,7 +2027,7 @@
             <div class="space-y-2 pt-1">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-xs font-extrabold text-slate-800">
-                  학생 명렬 전원 현황 (${visibleRoster.length}명 표시 / 전체 ${fullRoster.length}명 · 수정/점검 내용 보유 ${issueStudentCount}명)
+                  학생 명렬 현황 (${visibleRoster.length}명 표시 / 대상 ${fullRoster.length}명 · 수정/점검 내용 보유 ${issueStudentCount}명)
                 </h3>
                 ${state.reviewSelectedStudentNo ? `
                   <button
@@ -1826,7 +2071,7 @@
                           ${escapeHtml(stu.no)} ${escapeHtml(stu.name)}
                         </span>
                       </div>
-                      <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(stu.classLabel)}</div>
+                      <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(stu.classLabel)}${stu.club ? ` · ${escapeHtml(stu.club)}` : ''}</div>
                       <span class="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeStyle}">
                         ${badgeText}
                       </span>
@@ -1868,6 +2113,176 @@
       `;
     }
 
+    function renderDeptStudentSection(currentClass) {
+      const catEvents = state.events.filter((e) => e.category === state.evCategory);
+      const depts = Array.from(new Set(catEvents.map((e) => e.dept)));
+      if (depts.length === 0) return '';
+
+      const activeDept = state.evActiveDept && depts.includes(state.evActiveDept)
+        ? state.evActiveDept
+        : depts[0];
+      state.evActiveDept = activeDept;
+
+      const deptEvents = catEvents.filter((e) => e.dept === activeDept);
+      const bucket = ensureDeptBucket(activeDept);
+      const participantMap = bucket.participants || {};
+      const participantEntries = Object.entries(participantMap);
+      const studentByNo = new Map((currentClass ? currentClass.students : []).map((s) => [s.no, s]));
+
+      const filteredParticipants = state.evDeptStudentFilterNo
+        ? participantEntries.filter(([no]) => no === state.evDeptStudentFilterNo)
+        : participantEntries;
+
+      return `
+        <div class="bg-white rounded-2xl border border-indigo-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div class="space-y-0.5">
+              <h3 class="text-sm font-extrabold text-slate-900">
+                부서별 참여 학생 특기사항 편집 (${escapeHtml(state.evCategory)})
+              </h3>
+              <p class="text-xs text-slate-500">
+                참여 학생의 특기사항을 부서별로 모아 편집한 뒤, 부서 행사 문구·요약 창 또는 각 학생의 명렬 기록에 반영할 수 있습니다.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${depts.map((dept) => {
+                const count = Object.keys((state.deptStudentNotes[dept] && state.deptStudentNotes[dept].participants) || {}).length;
+                const isSelected = dept === activeDept;
+                return `
+                  <button
+                    type="button"
+                    data-select-ev-dept="${escapeHtml(dept)}"
+                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                      isSelected
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50'
+                    }"
+                  >
+                    ${escapeHtml(dept)} (${count}명)
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-50/50 border border-indigo-100 rounded-xl p-3">
+            <div class="text-xs text-slate-700">
+              <strong class="text-indigo-950">${escapeHtml(activeDept)}</strong> 소속 행사:
+              <span class="font-bold">${deptEvents.map((e) => escapeHtml(e.title)).join(' · ')}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-import-dept-notes="${escapeHtml(activeDept)}"
+                class="px-3 py-1.5 rounded-lg border border-indigo-300 bg-white hover:bg-indigo-100/70 text-xs font-bold text-indigo-950 cursor-pointer"
+              >
+                ${escapeHtml(currentClass.classLabel)} 학생 특기사항 불러오기
+              </button>
+              <button
+                type="button"
+                data-apply-dept-notes="${escapeHtml(activeDept)}"
+                class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+              >
+                ${escapeHtml(activeDept)} 참여 특기사항 행사·요약에 반영
+              </button>
+              <button
+                type="button"
+                data-apply-dept-roster="${escapeHtml(activeDept)}"
+                class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                부서 참여 학생 명렬 기록에 반영
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">
+                  참여 학생 선택 (${escapeHtml(currentClass.classLabel)} ${currentClass.students.length}명)
+                </span>
+                ${state.evDeptStudentFilterNo ? `
+                  <button type="button" id="clear-dept-student-filter" class="text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer">
+                    참여 학생 전체 보기
+                  </button>
+                ` : ''}
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[300px] overflow-y-auto p-2 rounded-xl border border-slate-200 bg-slate-50/60">
+                ${currentClass.students.map((stu) => {
+                  const isJoined = Object.prototype.hasOwnProperty.call(participantMap, stu.no);
+                  const isFiltered = state.evDeptStudentFilterNo === stu.no;
+                  return `
+                    <button
+                      type="button"
+                      data-toggle-dept-student="${escapeHtml(activeDept)}"
+                      data-student-no="${escapeHtml(stu.no)}"
+                      class="px-2.5 py-1.5 rounded-lg border text-left text-xs transition cursor-pointer ${
+                        isFiltered
+                          ? 'bg-indigo-600 text-white border-indigo-600 font-extrabold'
+                          : isJoined
+                          ? 'bg-indigo-50 text-indigo-950 border-indigo-300 font-extrabold'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }"
+                    >
+                      ${escapeHtml(stu.no)} ${escapeHtml(stu.name)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">
+                  ${escapeHtml(activeDept)} 참여 학생별 특기사항 (${filteredParticipants.length}명)
+                </span>
+                <span class="text-[11px] text-slate-500">수정 즉시 부서별로 저장됨</span>
+              </div>
+
+              ${filteredParticipants.length === 0 ? `
+                <div class="p-6 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400">
+                  왼쪽에서 참여 학생을 클릭해 추가하거나, 기존 학생 특기사항 불러오기를 눌러 주세요.
+                </div>
+              ` : `
+                <div class="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                  ${filteredParticipants.map(([no, noteText]) => {
+                    const stu = studentByNo.get(no);
+                    const sName = stu ? stu.name : '학생';
+                    return `
+                      <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-extrabold text-slate-900">
+                            ${escapeHtml(no)} ${escapeHtml(sName)}
+                          </span>
+                          <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-slate-500">${getBytes(noteText)} byte</span>
+                            <button
+                              type="button"
+                              data-remove-dept-student="${escapeHtml(activeDept)}"
+                              data-student-no="${escapeHtml(no)}"
+                              class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                            >
+                              제외
+                            </button>
+                          </div>
+                        </div>
+                        <textarea
+                          rows="2"
+                          data-dept-student-note="${escapeHtml(activeDept)}"
+                          data-student-no="${escapeHtml(no)}"
+                          class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
+                        >${escapeHtml(noteText)}</textarea>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderEventsTab() {
       if (!isHomeroomSession()) {
         return `
@@ -1884,7 +2299,10 @@
       const curBytes = getBytes(state.evOrganizedText);
       const allowedClasses = getAllowedClassesForSession();
       const currentClass = allowedClasses.find((c) => c.classKey === state.evClassKey) || allowedClasses[0] || classList[0];
-      const presetTeacherNames = Object.keys(state.teacherEventPresets);
+      const presetTeacherNames = Array.from(new Set([
+        ...Object.keys(state.teacherEventPresets),
+        ...(state.session && state.session.role === 'teacher' ? [state.session.name] : []),
+      ]));
 
       return `
         <section class="space-y-5">
@@ -1893,6 +2311,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <label for="ev-preset-teacher" class="text-xs font-extrabold text-indigo-950">교사별 특기사항 세팅 프리셋:</label>
                 <select id="ev-preset-teacher" class="px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50/50 text-xs font-extrabold text-indigo-950">
+                  <option value="">교사 선택</option>
                   ${presetTeacherNames.map((tName) => `
                     <option value="${escapeHtml(tName)}" ${state.evPresetTeacher === tName ? 'selected' : ''}>${escapeHtml(tName)} 교사 세팅</option>
                   `).join('')}
@@ -1970,6 +2389,8 @@
               </div>
             </div>
           </div>
+
+          ${renderDeptStudentSection(currentClass)}
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
@@ -2084,7 +2505,7 @@
 
           ${!state.adminOpen ? `
             <div class="flex flex-wrap items-center gap-2">
-              <input id="admin-pin-input" type="password" value="${escapeHtml(state.adminPin)}" placeholder="관리자 암호 (2026)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              <input id="admin-pin-input" type="password" value="${escapeHtml(state.adminPin)}" placeholder="관리자 암호 입력" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               <button type="button" id="admin-unlock-btn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">관리자 모드 열기</button>
             </div>
           ` : `
@@ -2112,13 +2533,13 @@
 
               <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-extrabold text-slate-900">4. 학급별 엑셀 학생 명단 전원 반영 (인원 제한 없음)</span>
+                  <span class="text-xs font-extrabold text-slate-900">4. 학급별 엑셀 학생 명단 전원 반영 (최대 ${MAX_CLASS_STUDENTS}명)</span>
                   <select id="bulk-roster-class" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold">
                     ${classList.map((c) => `<option value="${c.classKey}" ${state.bulkClassKey === c.classKey ? 'selected' : ''}>${c.classLabel} (현재 ${c.students.length}명)</option>`).join('')}
                   </select>
                 </div>
-                <p class="text-[11px] text-slate-500">엑셀에서 복사한 학번과 이름을 그대로 붙여넣으세요 (예: 20101	서건우 또는 20101|서건우)</p>
-                <textarea id="bulk-roster-ta" rows="4" placeholder="20101	서건우&#10;20102	오지민" class="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs">${escapeHtml(state.bulkRosterInput)}</textarea>
+                <p class="text-[11px] text-slate-500">엑셀에서 복사한 학번과 이름을 그대로 붙여넣으세요 (학급당 최대 ${MAX_CLASS_STUDENTS}명)</p>
+                <textarea id="bulk-roster-ta" rows="4" placeholder="학번	이름" class="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs">${escapeHtml(state.bulkRosterInput)}</textarea>
                 <button type="button" id="bulk-roster-btn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">선택 학급 명단 전원 교체</button>
               </div>
             </div>
@@ -2274,7 +2695,27 @@
         if (cls) state.inpTargetTeacher = cls.homeroom;
         render();
       });
-      document.getElementById('inp-student')?.addEventListener('change', (e) => { state.inpStudentNo = e.target.value; });
+      document.getElementById('inp-student')?.addEventListener('change', (e) => {
+        state.inpStudentNo = e.target.value;
+        render();
+      });
+      document.querySelectorAll('[data-quick-subject]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const subj = btn.getAttribute('data-quick-subject') || '';
+          state.inpSubject = subj;
+          const teachers = getTeachersForSubject(subj);
+          if (teachers.length > 0 && !teachers.includes(state.inpTargetTeacher)) {
+            state.inpTargetTeacher = teachers[0];
+          }
+          render();
+        });
+      });
+      document.querySelectorAll('[data-quick-teacher]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.inpTargetTeacher = btn.getAttribute('data-quick-teacher') || '';
+          render();
+        });
+      });
       document.getElementById('inp-subject')?.addEventListener('input', (e) => { state.inpSubject = e.target.value; });
       document.getElementById('inp-target')?.addEventListener('input', (e) => { state.inpTargetTeacher = e.target.value; });
       document.getElementById('inp-content')?.addEventListener('input', (e) => { state.inpContent = e.target.value; });
@@ -2353,6 +2794,11 @@
         state.evPresetTeacher = e.target.value;
       });
       document.getElementById('ev-apply-preset-btn')?.addEventListener('click', () => {
+        if (!state.evPresetTeacher) {
+          state.evMessage = '불러올 교사 세팅을 선택해 주세요.';
+          render();
+          return;
+        }
         applyTeacherEventPreset(state.evPresetTeacher, false);
         render();
       });
@@ -2360,6 +2806,7 @@
 
       document.getElementById('ev-class-select')?.addEventListener('change', (e) => {
         state.evClassKey = e.target.value;
+        state.evDeptStudentFilterNo = '';
         const allowed = getAllowedClassesForSession();
         const cls = allowed.find((c) => c.classKey === state.evClassKey) || getClassList().find((c) => c.classKey === state.evClassKey);
         if (cls && cls.students[0]) state.evStudentName = cls.students[0].name;
@@ -2375,10 +2822,76 @@
       document.querySelectorAll('[data-ev-cat]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.evCategory = btn.getAttribute('data-ev-cat');
+          state.evActiveDept = '';
+          state.evDeptStudentFilterNo = '';
           rebuildEvOrganizedText();
           render();
         });
       });
+
+      document.querySelectorAll('[data-select-ev-dept]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.evActiveDept = btn.getAttribute('data-select-ev-dept') || '';
+          state.evDeptStudentFilterNo = '';
+          render();
+        });
+      });
+      document.querySelectorAll('[data-toggle-dept-student]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const dept = btn.getAttribute('data-toggle-dept-student') || '';
+          const stuNo = btn.getAttribute('data-student-no') || '';
+          const cls = getCurrentEvClass();
+          const stu = cls && cls.students.find((s) => s.no === stuNo);
+          if (!stu) return;
+          const bucket = ensureDeptBucket(dept);
+          if (!Object.prototype.hasOwnProperty.call(bucket.participants, stuNo)) {
+            toggleDeptParticipant(dept, stu);
+          } else {
+            state.evDeptStudentFilterNo = state.evDeptStudentFilterNo === stuNo ? '' : stuNo;
+            render();
+          }
+        });
+      });
+      document.getElementById('clear-dept-student-filter')?.addEventListener('click', () => {
+        state.evDeptStudentFilterNo = '';
+        render();
+      });
+      document.querySelectorAll('[data-remove-dept-student]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const dept = btn.getAttribute('data-remove-dept-student') || '';
+          const stuNo = btn.getAttribute('data-student-no') || '';
+          const bucket = ensureDeptBucket(dept);
+          delete bucket.participants[stuNo];
+          if (state.evDeptStudentFilterNo === stuNo) state.evDeptStudentFilterNo = '';
+          saveJson(STORAGE_KEYS.deptStudentNotes, state.deptStudentNotes);
+          render();
+        });
+      });
+      document.querySelectorAll('[data-dept-student-note]').forEach((ta) => {
+        ta.addEventListener('input', (e) => {
+          const dept = ta.getAttribute('data-dept-student-note') || '';
+          const stuNo = ta.getAttribute('data-student-no') || '';
+          const bucket = ensureDeptBucket(dept);
+          bucket.participants[stuNo] = e.target.value;
+          saveJson(STORAGE_KEYS.deptStudentNotes, state.deptStudentNotes);
+        });
+      });
+      document.querySelectorAll('[data-import-dept-notes]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          importExistingStudentNotesToDept(btn.getAttribute('data-import-dept-notes') || '');
+        });
+      });
+      document.querySelectorAll('[data-apply-dept-notes]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyDeptNotesToEventsAndSummary(btn.getAttribute('data-apply-dept-notes') || '');
+        });
+      });
+      document.querySelectorAll('[data-apply-dept-roster]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyDeptNotesToStudentRoster(btn.getAttribute('data-apply-dept-roster') || '');
+        });
+      });
+
       document.querySelectorAll('[data-toggle-ev]').forEach((cb) => {
         cb.addEventListener('change', (e) => {
           const id = cb.getAttribute('data-toggle-ev');
@@ -2473,7 +2986,7 @@
           state.adminOpen = true;
           state.adminMessage = '관리자 모드가 열렸습니다.';
         } else {
-          state.adminMessage = '관리자 암호를 확인해 주세요. (2026)';
+          state.adminMessage = '관리자 암호를 확인해 주세요.';
         }
         render();
       });
