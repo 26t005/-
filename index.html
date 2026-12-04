@@ -622,7 +622,7 @@
       };
       state.records = [newRec, ...state.records];
       state.inpContent = '';
-      state.inputMessage = `${newRec.studentNo}${newRec.studentName} 학생의 점검 결과가 등록되었습니다.`;
+      state.inputMessage = `${newRec.studentNo} ${newRec.studentName} 학생의 점검 결과가 등록되었습니다.`;
       saveJson(STORAGE_KEYS.records, state.records);
       render();
     }
@@ -636,7 +636,17 @@
       const idSet = new Set(ids);
       state.records = state.records.map((r) => (idSet.has(r.id) ? { ...r, status: '반영완료' } : r));
       state.selectedRecordIds = state.selectedRecordIds.filter((id) => !idSet.has(id));
-      state.reviewMessage = `${ids.length}건이 반영완료 처리되었습니다.`; saveJson(STORAGE_KEYS.records, state.records); render(); }  function deleteRecords(ids) { if (!ids \vert{}\vert{} ids.length === 0) return; const idSet = new Set(ids); state.records = state.records.filter((r) => !idSet.has(r.id)); state.selectedRecordIds = state.selectedRecordIds.filter((id) => !idSet.has(id)); state.reviewMessage = `${ids.length}건이 삭제되었습니다.`;
+      state.reviewMessage = `${ids.length}건이 반영완료 처리되었습니다.`;
+      saveJson(STORAGE_KEYS.records, state.records);
+      render();
+    }
+
+    function deleteRecords(ids) {
+      if (!ids || ids.length === 0) return;
+      const idSet = new Set(ids);
+      state.records = state.records.filter((r) => !idSet.has(r.id));
+      state.selectedRecordIds = state.selectedRecordIds.filter((id) => !idSet.has(id));
+      state.reviewMessage = `${ids.length}건이 삭제되었습니다.`;
       saveJson(STORAGE_KEYS.records, state.records);
       render();
     }
@@ -781,7 +791,8 @@
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-              <h3 class="text-base font-bold text-slate-900">선택일 일정 (${escapeHtml(state.selectedDate)})</h3>${dayItems.length === 0 ? `
+              <h3 class="text-base font-bold text-slate-900">선택일 일정 (${escapeHtml(state.selectedDate)})</h3>
+              ${dayItems.length === 0 ? `
                 <p class="text-sm text-slate-500 py-4">선택한 날짜와 역할 조건에 해당하는 일정이 없습니다.</p>
               ` : dayItems.map((item) => `
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
@@ -1045,7 +1056,7 @@
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">바이트 제한 (현재 ${currentBytes} /${state.evByteLimit}B)</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">바이트 제한 (현재 ${currentBytes} / ${state.evByteLimit}B)</label>
                 <input
                   id="ev-byte-limit"
                   type="number"
@@ -1095,7 +1106,7 @@
 
               ${foundForbidden.length > 0 ? `
                 <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
-                  금지어 감지: ${foundForbidden.map((f) => `${f.forbidden} →${f.replacement}`).join(', ')}
+                  금지어 감지: ${foundForbidden.map((f) => `${f.forbidden} → ${f.replacement}`).join(', ')}
                 </div>
               ` : ''}
 
@@ -1105,4 +1116,475 @@
                 </div>
               ` : ''}
 
-              <div class
+              <div class="flex flex-wrap gap-2 justify-end">
+                <button type="button" id="ev-clean-btn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">
+                  금지어 치환 및 바이트 맞춤
+                </button>
+                <button type="button" id="ev-save-btn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                  결과 저장 및 TXT 다운로드
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminDrawer() {
+      if (!state.adminOpen) return '';
+      const classes = getClassList();
+      const allPasswords = getAllPasswords();
+      const totalTeachers = Object.keys(allPasswords).length;
+
+      return `
+        <div class="bg-white rounded-2xl border-2 border-slate-900 p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">관리자 설정</h2>
+              <p class="text-xs text-slate-500">등록 교사 ${totalTeachers}명 · 학급 ${classes.length}개 · 누적 점검 ${state.records.length}건</p>
+            </div>
+            <button type="button" id="close-admin-btn" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">
+              닫기
+            </button>
+          </div>
+
+          ${state.adminMessage ? `
+            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-900">
+              ${escapeHtml(state.adminMessage)}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div class="text-xs font-bold text-slate-800">교사 비밀번호/역할 일괄 등록 (이름,비밀번호,역할,학급,과목)</div>
+              <textarea
+                id="bulk-teacher-input"
+                rows="4"
+                placeholder="예: 홍길동,26t099,담임/교과,1학년 1반,국어"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+              >${escapeHtml(state.bulkTeacherInput)}</textarea>
+              <button type="button" id="apply-bulk-teacher-btn" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">
+                교사 명단 반영
+              </button>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-800">학급 학생 명단 교체</span>
+                <select id="bulk-class-select" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs bg-white">
+                  ${classes.map((c) => `<option value="${escapeHtml(c.classKey)}" ${state.bulkClassKey === c.classKey ? 'selected' : ''}>${escapeHtml(c.classLabel)}</option>`).join('')}
+                </select>
+              </div>
+              <textarea
+                id="bulk-roster-input"
+                rows="4"
+                placeholder="한 줄에 한 명씩 입력 (예: 10101 정지호 또는 10101,정지호)"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+              >${escapeHtml(state.bulkRosterInput)}</textarea>
+              <button type="button" id="apply-bulk-roster-btn" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">
+                학급 명단 저장
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
+            <button
+              type="button"
+              id="reset-all-data-btn"
+              class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
+            >
+              전체 데이터 및 저장소 초기화
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPortalScreen() {
+      const isAdmin = state.session && state.session.role === 'admin';
+      const tabs = [
+        { id: 'schedule', label: '1. 점검 일정 조회' },
+        { id: 'input', label: '2. 점검 결과 입력' },
+        { id: 'review', label: '3. 점검 결과 확인/반영' },
+        { id: 'events', label: '4. 행사 특기사항 정리' },
+      ];
+
+      return `
+        <div class="flex-1 flex flex-col">
+          <header class="bg-white border-b border-slate-200">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">
+                  2026 대지고등학교 학교생활기록부 점검 및 행사 특기사항 포털
+                </h1>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  접속 교사: <strong class="text-slate-800">${escapeHtml(state.session ? state.session.name : '')}</strong>
+                </p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                ${isAdmin ? `
+                  <button
+                    type="button"
+                    id="open-admin-btn"
+                    class="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold"
+                  >
+                    관리자 설정
+                  </button>
+                ` : ''}
+                <button
+                  type="button"
+                  id="logout-btn"
+                  class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
+                >
+                  로그아웃
+                </button>
+              </div>
+            </div>
+
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-3 flex flex-wrap gap-2">
+              ${tabs.map((t) => {
+                const active = state.activeTab === t.id;
+                return `
+                  <button
+                    type="button"
+                    data-tab="${escapeHtml(t.id)}"
+                    class="nav-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                      active
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }"
+                  >${escapeHtml(t.label)}</button>
+                `;
+              }).join('')}
+            </div>
+          </header>
+
+          <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+            ${isAdmin ? renderAdminDrawer() : ''}
+            ${state.activeTab === 'schedule' ? renderScheduleTab() : ''}
+            ${state.activeTab === 'input' ? renderInputTab() : ''}
+            ${state.activeTab === 'review' ? renderReviewTab() : ''}
+            ${state.activeTab === 'events' ? renderEventsTab() : ''}
+          </main>
+        </div>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById('app');
+      if (!root) return;
+
+      if (!state.session) {
+        root.innerHTML = renderLoginScreen();
+        bindLoginEvents();
+        return;
+      }
+
+      root.innerHTML = renderPortalScreen();
+      bindPortalEvents();
+    }
+
+    // =========================================================================
+    // 7. 이벤트 바인딩
+    // =========================================================================
+    function bindLoginEvents() {
+      const form = document.getElementById('login-form');
+      const nameInput = document.getElementById('login-name');
+      const pwInput = document.getElementById('login-pw');
+      const toggleBtn = document.getElementById('toggle-pw-btn');
+
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          handleLogin(nameInput ? nameInput.value : '', pwInput ? pwInput.value : '');
+        });
+      }
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          state.showPassword = !state.showPassword;
+          const currentName = nameInput ? nameInput.value : '';
+          const currentPw = pwInput ? pwInput.value : '';
+          render();
+          const nextName = document.getElementById('login-name');
+          const nextPw = document.getElementById('login-pw');
+          if (nextName) nextName.value = currentName;
+          if (nextPw) nextPw.value = currentPw;
+        });
+      }
+    }
+
+    function bindPortalEvents() {
+      document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          render();
+        });
+      });
+
+      const logoutBtn = document.getElementById('logout-btn');
+      if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
+
+      const openAdminBtn = document.getElementById('open-admin-btn');
+      if (openAdminBtn) {
+        openAdminBtn.addEventListener('click', () => {
+          state.adminOpen = !state.adminOpen;
+          render();
+        });
+      }
+
+      const closeAdminBtn = document.getElementById('close-admin-btn');
+      if (closeAdminBtn) {
+        closeAdminBtn.addEventListener('click', () => {
+          state.adminOpen = false;
+          render();
+        });
+      }
+
+      const resetAllBtn = document.getElementById('reset-all-data-btn');
+      if (resetAllBtn) {
+        resetAllBtn.addEventListener('click', resetAllPortalData);
+      }
+
+      const applyBulkTeacherBtn = document.getElementById('apply-bulk-teacher-btn');
+      if (applyBulkTeacherBtn) {
+        applyBulkTeacherBtn.addEventListener('click', () => {
+          const ta = document.getElementById('bulk-teacher-input');
+          state.bulkTeacherInput = ta ? ta.value : '';
+          const lines = state.bulkTeacherInput.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          let count = 0;
+          lines.forEach((line) => {
+            const [name, pw, roleStr, classLabel, subject] = line.split(',').map((s) => (s || '').trim());
+            if (!name) return;
+            if (pw) state.customTeachers[name] = pw;
+            const roles = roleStr ? roleStr.split('/').map((r) => r.trim()).filter(Boolean) : ['교과'];
+            state.customRoles[name] = {
+              roles,
+              classLabel: classLabel || '',
+              subject: subject || '',
+              club: '',
+            };
+            count += 1;
+          });
+          saveJson(STORAGE_KEYS.customTeachers, state.customTeachers);
+          saveJson(STORAGE_KEYS.customRoles, state.customRoles);
+          state.adminMessage = `${count}명의 교사 정보가 반영되었습니다.`;
+          render();
+        });
+      }
+
+      const bulkClassSelect = document.getElementById('bulk-class-select');
+      if (bulkClassSelect) {
+        bulkClassSelect.addEventListener('change', (e) => {
+          state.bulkClassKey = e.target.value;
+        });
+      }
+
+      const applyBulkRosterBtn = document.getElementById('apply-bulk-roster-btn');
+      if (applyBulkRosterBtn) {
+        applyBulkRosterBtn.addEventListener('click', () => {
+          const ta = document.getElementById('bulk-roster-input');
+          state.bulkRosterInput = ta ? ta.value : '';
+          const lines = state.bulkRosterInput.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          const parsedStudents = lines.map((line, idx) => {
+            const parts = line.includes(',') ? line.split(',') : line.split(/\s+/);
+            const no = (parts[0] || String(idx + 1)).trim();
+            const name = (parts.slice(1).join(' ') || `학생${idx + 1}`).trim();
+            return { no, name };
+          });
+          if (parsedStudents.length === 0) {
+            state.adminMessage = '입력된 학생 명단이 없습니다.';
+            render();
+            return;
+          }
+          const baseClasses = getClassList().map((c) => ({ ...c }));
+          const targetIdx = baseClasses.findIndex((c) => c.classKey === state.bulkClassKey);
+          if (targetIdx >= 0) {
+            baseClasses[targetIdx].students = parsedStudents;
+            state.customClasses = baseClasses;
+            saveJson(STORAGE_KEYS.customClasses, state.customClasses);
+            state.adminMessage = `${baseClasses[targetIdx].classLabel} 명단 ${parsedStudents.length}명이 저장되었습니다.`;
+          }
+          render();
+        });
+      }
+
+      // 일정 탭 이벤트
+      const schedTeacherInput = document.getElementById('sched-teacher-input');
+      if (schedTeacherInput) {
+        schedTeacherInput.addEventListener('change', (e) => handleSchedTeacherInput(e.target.value));
+      }
+      document.querySelectorAll('.sched-role-btn').forEach((btn) => {
+        btn.addEventListener('click', () => toggleSchedRole(btn.dataset.role));
+      });
+      const schedDateInput = document.getElementById('sched-date-input');
+      if (schedDateInput) {
+        schedDateInput.addEventListener('change', (e) => {
+          if (e.target.value) {
+            state.selectedDate = e.target.value;
+            render();
+          }
+        });
+      }
+      document.querySelectorAll('.sched-pick-date').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedDate = btn.dataset.date;
+          render();
+        });
+      });
+
+      // 입력 탭 이벤트
+      const inpInspector = document.getElementById('inp-inspector');
+      if (inpInspector) {
+        inpInspector.addEventListener('change', (e) => handleInspectorNameChange(e.target.value));
+      }
+      const inpArea = document.getElementById('inp-area');
+      if (inpArea) inpArea.addEventListener('change', (e) => { state.inpArea = e.target.value; });
+
+      const inpClass = document.getElementById('inp-class');
+      if (inpClass) {
+        inpClass.addEventListener('change', (e) => {
+          state.inpClassKey = e.target.value;
+          const cls = getAllowedClassesForSession().find((c) => c.classKey === state.inpClassKey);
+          if (cls && cls.students[0]) state.inpStudentNo = cls.students[0].no;
+          if (cls) state.inpTargetTeacher = cls.homeroom;
+          render();
+        });
+      }
+      const inpStudent = document.getElementById('inp-student');
+      if (inpStudent) inpStudent.addEventListener('change', (e) => { state.inpStudentNo = e.target.value; });
+
+      const inpSubject = document.getElementById('inp-subject');
+      if (inpSubject) inpSubject.addEventListener('input', (e) => { state.inpSubject = e.target.value; });
+
+      const inpTarget = document.getElementById('inp-target-teacher');
+      if (inpTarget) inpTarget.addEventListener('input', (e) => { state.inpTargetTeacher = e.target.value; });
+
+      const inpContent = document.getElementById('inp-content');
+      if (inpContent) inpContent.addEventListener('input', (e) => { state.inpContent = e.target.value; });
+
+      const addRecordBtn = document.getElementById('add-record-btn');
+      if (addRecordBtn) addRecordBtn.addEventListener('click', addInspectionRecord);
+
+      // 확인/반영 탭 이벤트
+      const reviewQueryInput = document.getElementById('review-query-input');
+      if (reviewQueryInput) {
+        reviewQueryInput.addEventListener('input', (e) => {
+          state.reviewQuery = e.target.value;
+          render();
+        });
+      }
+      const reviewFilterSelect = document.getElementById('review-filter-select');
+      if (reviewFilterSelect) {
+        reviewFilterSelect.addEventListener('change', (e) => {
+          state.reviewClassAreaFilter = e.target.value;
+          render();
+        });
+      }
+      const reviewOnlyUnreviewed = document.getElementById('review-only-unreviewed');
+      if (reviewOnlyUnreviewed) {
+        reviewOnlyUnreviewed.addEventListener('change', (e) => {
+          state.reviewOnlyModified = e.target.checked;
+          render();
+        });
+      }
+      document.querySelectorAll('.rec-checkbox').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const id = e.target.dataset.recId;
+          if (e.target.checked) {
+            if (!state.selectedRecordIds.includes(id)) state.selectedRecordIds.push(id);
+          } else {
+            state.selectedRecordIds = state.selectedRecordIds.filter((x) => x !== id);
+          }
+          render();
+        });
+      });
+      const markReviewedBtn = document.getElementById('mark-reviewed-btn');
+      if (markReviewedBtn) {
+        markReviewedBtn.addEventListener('click', () => markRecordsReviewed(state.selectedRecordIds));
+      }
+      const deleteRecordsBtn = document.getElementById('delete-records-btn');
+      if (deleteRecordsBtn) {
+        deleteRecordsBtn.addEventListener('click', () => deleteRecords(state.selectedRecordIds));
+      }
+
+      // 행사 특기사항 탭 이벤트
+      const evClassSelect = document.getElementById('ev-class-select');
+      if (evClassSelect) {
+        evClassSelect.addEventListener('change', (e) => {
+          state.evClassKey = e.target.value;
+          const cls = getClassList().find((c) => c.classKey === state.evClassKey);
+          if (cls && cls.students[0]) state.evStudentName = cls.students[0].name;
+          render();
+        });
+      }
+      const evStudentSelect = document.getElementById('ev-student-select');
+      if (evStudentSelect) {
+        evStudentSelect.addEventListener('change', (e) => { state.evStudentName = e.target.value; });
+      }
+      const evCatSelect = document.getElementById('ev-category-select');
+      if (evCatSelect) {
+        evCatSelect.addEventListener('change', (e) => {
+          state.evCategory = e.target.value;
+          rebuildEvOrganizedText();
+          render();
+        });
+      }
+      const evByteLimitInput = document.getElementById('ev-byte-limit');
+      if (evByteLimitInput) {
+        evByteLimitInput.addEventListener('change', (e) => {
+          state.evByteLimit = Math.max(50, Math.min(1500, Number(e.target.value) || 300));
+          rebuildEvOrganizedText();
+          render();
+        });
+      }
+      document.querySelectorAll('.ev-check').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const id = e.target.dataset.evId;
+          if (e.target.checked) {
+            if (!state.evSelectedIds.includes(id)) state.evSelectedIds.push(id);
+          } else {
+            state.evSelectedIds = state.evSelectedIds.filter((x) => x !== id);
+          }
+          rebuildEvOrganizedText();
+          render();
+        });
+      });
+      document.querySelectorAll('.ev-draft-input').forEach((ta) => {
+        ta.addEventListener('input', (e) => {
+          const id = e.target.dataset.evDraftId;
+          state.evDrafts[id] = e.target.value;
+          rebuildEvOrganizedText();
+        });
+      });
+      const evOutputText = document.getElementById('ev-output-text');
+      if (evOutputText) {
+        evOutputText.addEventListener('input', (e) => { state.evOrganizedText = e.target.value; });
+      }
+      const evCleanBtn = document.getElementById('ev-clean-btn');
+      if (evCleanBtn) {
+        evCleanBtn.addEventListener('click', () => {
+          state.evOrganizedText = limitBytes(replaceForbidden(state.evOrganizedText), state.evByteLimit);
+          state.evMessage = '금지어 치환 및 바이트 수 조정이 완료되었습니다.';
+          render();
+        });
+      }
+      const evSaveBtn = document.getElementById('ev-save-btn');
+      if (evSaveBtn) {
+        evSaveBtn.addEventListener('click', () => {
+          const finalText = limitBytes(replaceForbidden(state.evOrganizedText), state.evByteLimit);
+          state.evOrganizedText = finalText;
+          const cls = getClassList().find((c) => c.classKey === state.evClassKey);
+          const classLabel = cls ? cls.classLabel : '';
+          const fileName = `${classLabel}_${state.evStudentName}_${state.evCategory}.txt`.replace(/\s+/g, '_');
+          downloadFile(fileName, finalText, 'text/plain;charset=utf-8');
+          state.evMessage = `"${fileName}" 파일로 저장 및 다운로드되었습니다.`;
+          render();
+        });
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
