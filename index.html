@@ -1672,19 +1672,31 @@ baseList.forEach((item, idx) => {
       }
       state.inpTargetTeacher = resolved.teacher;
     }
-function getTeachersForSubject(subjectName) {
-      const rolesMap = getAllRoles();
-      const target = String(subjectName || '').trim();
-      if (!target) return Object.keys(rolesMap);
-      const matched = Object.entries(rolesMap)
-        .filter(([, info]) => {
-          const s = String(info?.subject || '').trim();
-          return s && (s === target || s.includes(target) || target.includes(s));
-        })
-        .map(([name]) => name);
-      return matched.length > 0 ? matched : Object.keys(rolesMap);
-    }
+function normalizeSubjectName(str) {
+  return String(str || "")
+    .trim()
+    .replace(/Ⅰ/g, "1")
+    .replace(/Ⅱ/g, "2")
+    .replace(/Ⅲ/g, "3")
+    .replace(/Ⅳ/g, "4")
+    .replace(/\s+/g, "")
+    .toLowerCase();
+}
 
+function getTeachersForSubject(subjectName) {
+  const rolesMap = getAllRoles();
+  const targetNorm = normalizeSubjectName(subjectName);
+  if (!targetNorm) return [];
+
+  const matched = Object.entries(rolesMap)
+    .filter(([, info]) => {
+      const sNorm = normalizeSubjectName(info?.subject);
+      return sNorm && (sNorm === targetNorm || sNorm.includes(targetNorm) || targetNorm.includes(sNorm));
+    })
+    .map(([name]) => name);
+
+  return matched;
+}
     function getInputClassesForSession() {
       const classList = getClassList();
       if (!state.session || state.session.role === 'admin') return classList;
