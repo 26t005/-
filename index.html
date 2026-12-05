@@ -1392,7 +1392,8 @@
     // =========================================================================
     // 3. 애플리케이션 상태
     // =========================================================================
-   const state = {
+   const INITIAL_DEPT_EVENTS = [];
+    const state = {
       session: loadJson(STORAGE_KEYS.session, null),
       showPassword: false,
       loginError: '',
